@@ -186,7 +186,7 @@
 
 /* Progress track + play/pause */
 .hn-controls { display: flex; align-items: flex-start; gap: var(--s-4); }
-.hn-track { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s-2); flex: 1; margin: 0; padding: 0; list-style: none; }
+.hn-track { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s-2); flex: 1; margin: 0; padding: 0; list-style: none; }
 .hn-track__seg {
   display: flex;
   flex-direction: column;
@@ -214,6 +214,7 @@
   .hn-stage, .hn-route { transition: none; }
 }
 @media (max-width: 560px) {
+  .hn-track { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: var(--s-3); }
   .hn-track__label { font-size: 10px; }
   .hn-controls { flex-direction: column; align-items: stretch; }
   .hn-toggle { align-self: flex-end; }
