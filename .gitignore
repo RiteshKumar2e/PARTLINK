@@ -37,3 +37,6 @@ Thumbs.db
 .idea/
 .vscode/
 graphify-out/
+
+# Local deployment notes
+deploy.md

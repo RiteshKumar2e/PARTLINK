@@ -186,7 +186,7 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | `VITE_API_URL` | API origin. Leave empty in development: Vite forwards `/api` and `/uploads` to port 8000 |
 | `VITE_MAP_TILE_URL` | Map tile server URL. Default: OpenStreetMap |
 | `VITE_MAP_ATTRIBUTION` | Attribution text for the tile provider |
-| `VITE_SITE_URL` | Public origin (e.g. `https://partlink.example`). Enables `sitemap.xml`, the canonical URL and absolute social-preview links at build time |
+| `VITE_SITE_URL` | Public origin (`https://partlink-six.vercel.app`). Enables `sitemap.xml`, the canonical URL and absolute social-preview links at build time |
 | `VITE_CONTACT_EMAIL` | Public contact address shown in the footer and legal pages |
 | `VITE_PLAUSIBLE_DOMAIN`, `VITE_PLAUSIBLE_SRC` | Optional privacy-friendly analytics, loaded only after the visitor consents |
 
