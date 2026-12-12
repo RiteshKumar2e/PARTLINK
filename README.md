@@ -26,7 +26,6 @@
 - [Getting started](#getting-started)
 - [Configuration](#configuration)
 - [Scripts](#scripts)
-- [Demo accounts](#demo-accounts)
 - [Testing](#testing)
 - [Deployment](#deployment)
 - [Security](#security)
@@ -205,20 +204,6 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | `frontend` | `npm run dev` | Start the development server |
 | `frontend` | `npm run build` | Type-check and build for production |
 | `frontend` | `npm run preview` | Serve the production build locally |
-
-## Demo accounts
-
-`npm run db:seed` creates demo organizations around Pune, all clearly labelled "Demo ·". It refuses to run when `NODE_ENV=production`. Each seed run generates a random password for the demo accounts and prints it once in the terminal; it is never stored in code or configuration.
-
-| Email | Organization type |
-| --- | --- |
-| `admin@demo.partlink.local` | Platform administrator |
-| `factory-a@demo.partlink.local` | Factory, with a live critical request |
-| `factory-b@demo.partlink.local` | Factory holding surplus spares |
-| `supplier@demo.partlink.local` | Verified bearing and transmission supplier |
-| `supplier2@demo.partlink.local` | Supplier pending verification |
-| `pneumatics@demo.partlink.local` | Pneumatics and controls supplier |
-| `repair@demo.partlink.local` | Repair shop (used and refurbished stock) |
 
 ## Testing
 
