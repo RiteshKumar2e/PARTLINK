@@ -1,0 +1,39 @@
+# Dependencies
+node_modules/
+**/node_modules/
+
+# Build outputs
+frontend/dist/
+backend/dist/
+*.tsbuildinfo
+
+# Environment secrets (keep the .env.example files)
+.env
+.env.*
+!.env.example
+**/.env
+**/.env.*
+!**/.env.example
+
+# Uploaded files (runtime data)
+backend/uploads/
+
+# Local database files: never used, never committed (PARTLINK uses hosted Turso only)
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Caches & tooling
+.vite/
+.cache/
+coverage/
+.eslintcache
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+graphify-out/

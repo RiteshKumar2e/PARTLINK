@@ -1,0 +1,57 @@
+.btn {
+  --btn-bg: var(--surface);
+  --btn-fg: var(--ink);
+  --btn-border: var(--border-strong);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  height: 34px;
+  padding: 0 var(--s-3);
+  font-size: var(--text-base);
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--btn-fg);
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  border-radius: var(--radius);
+  transition: background var(--dur) var(--ease), border-color var(--dur) var(--ease), color var(--dur) var(--ease);
+  user-select: none;
+}
+.btn svg { width: 16px; height: 16px; flex: none; }
+.btn:hover { background: var(--surface-hover); }
+.btn:disabled,
+.btn[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
+
+.btn--primary { --btn-bg: var(--ink); --btn-fg: var(--inverse); --btn-border: var(--ink); }
+.btn--primary:hover { background: #2a2d33; }
+
+.btn--accent { --btn-bg: var(--green-600); --btn-fg: var(--inverse); --btn-border: var(--green-600); }
+.btn--accent:hover { background: var(--green-700); }
+
+.btn--ghost { --btn-bg: transparent; --btn-border: transparent; color: var(--ink-2); }
+.btn--ghost:hover { background: var(--surface-sunken); }
+
+.btn--danger { --btn-bg: var(--surface); --btn-fg: var(--red-700); --btn-border: var(--red-100); }
+.btn--danger:hover { background: var(--red-50); }
+.btn--danger-solid { --btn-bg: var(--red-700); --btn-fg: var(--inverse); --btn-border: var(--red-700); }
+.btn--danger-solid:hover { background: #8a1c14; }
+
+.btn--sm { height: 28px; padding: 0 var(--s-2); font-size: var(--text-sm); }
+.btn--lg { height: 44px; padding: 0 var(--s-5); font-size: var(--text-md); }
+.btn--icon { width: 34px; padding: 0; }
+.btn--sm.btn--icon { width: 28px; }
+.btn--block { width: 100%; }
+
+.btn .spinner { width: 14px; height: 14px; border-width: 2px; }
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--green-700);
+  font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

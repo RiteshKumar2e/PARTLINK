@@ -1,0 +1,30 @@
+/* Platform admin console */
+
+.admin-tabs { margin-bottom: var(--s-5); }
+.admin-tabs .tab { text-decoration: none; }
+
+.admin-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-5);
+}
+.admin-list { margin: 0; padding: 0; list-style: none; }
+.admin-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-5);
+  border-bottom: 1px solid var(--border);
+}
+.admin-list li:last-child { border-bottom: 0; }
+.admin-list__name { flex: 1; text-transform: capitalize; }
+.admin-list .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+
+.admin-actions { justify-content: flex-end; flex-wrap: nowrap; }
+.table tr.is-muted td { color: var(--muted); }
+.text-capitalize { text-transform: capitalize; }
+
+@media (max-width: 960px) {
+  .admin-grid { grid-template-columns: minmax(0, 1fr); }
+  .admin-actions { justify-content: flex-start; flex-wrap: wrap; }
+}

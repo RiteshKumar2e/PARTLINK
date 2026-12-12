@@ -1,0 +1,53 @@
+/* Supplier network (map + list) and organization profile */
+
+.network-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: var(--s-5);
+  align-items: start;
+}
+.network-map { overflow: hidden; }
+.map-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-5);
+  padding: var(--s-3) var(--s-5);
+  border-top: 1px solid var(--border);
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+.map-legend span { display: inline-flex; align-items: center; gap: var(--s-2); }
+.map-legend .map-pin { width: 10px; height: 10px; border-width: 1px; box-shadow: none; }
+
+.network-list { display: flex; flex-direction: column; max-height: 608px; overflow: hidden; }
+.network-list[aria-busy='true'] .org-list { opacity: 0.6; }
+.org-list { margin: 0; padding: 0; list-style: none; overflow-y: auto; }
+.org-list li + li { border-top: 1px solid var(--border); }
+.org-row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-4) var(--s-5);
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.org-row:hover,
+.org-row.is-active { background: var(--surface-hover); }
+.org-row.is-active { box-shadow: inset 3px 0 0 var(--green-700); }
+.org-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.org-row__main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.org-row__name { font-weight: 600; }
+.org-row__meta { font-size: var(--text-sm); color: var(--muted); }
+.org-row__stats { display: flex; flex-wrap: wrap; gap: 2px var(--s-3); margin-top: var(--s-1); font-family: var(--font-mono); font-size: var(--text-xs); color: var(--ink-2); }
+.org-row__side { display: flex; flex-direction: column; align-items: flex-end; gap: var(--s-1); flex: none; }
+.org-row__distance { font-family: var(--font-mono); font-size: var(--text-sm); font-variant-numeric: tabular-nums; }
+
+@media (max-width: 1100px) {
+  .network-layout { grid-template-columns: minmax(0, 1fr); }
+  .network-list { max-height: none; }
+}

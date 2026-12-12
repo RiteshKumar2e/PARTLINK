@@ -1,0 +1,40 @@
+.network-map {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+  z-index: 0;
+}
+.network-map:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.leaflet-container { font-family: var(--font-sans); }
+.leaflet-tooltip { font-size: var(--text-xs); border-radius: var(--radius-sm); border-color: var(--border); box-shadow: var(--shadow-sm); }
+
+.map-pin {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  border: 2px solid #fff;
+  box-shadow: 0 1px 3px rgba(20, 22, 26, 0.35);
+  transform: rotate(45deg);
+}
+.map-pin--origin { background: var(--ink); width: 16px; height: 16px; border-radius: 50%; transform: none; }
+.map-pin--verified { background: var(--green-600); }
+.map-pin--unverified { background: #8f9399; }
+.map-pin.is-active { outline: 3px solid rgba(31, 111, 74, 0.35); }
+
+.spec-editor { display: flex; flex-direction: column; gap: var(--s-2); align-items: flex-start; }
+.spec-editor__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 90px 34px;
+  gap: var(--s-2);
+  width: 100%;
+}
+.spec-editor__row.has-tol { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr) 80px 100px 34px; }
+.spec-editor__head { font-size: var(--text-xs); color: var(--muted); }
+@media (max-width: 640px) {
+  .spec-editor__row,
+  .spec-editor__row.has-tol { grid-template-columns: 1fr 1fr; padding: var(--s-2); border: 1px solid var(--border); border-radius: var(--radius); }
+  .spec-editor__row > :first-child { grid-column: 1 / -1; }
+  .spec-editor__head { display: none; }
+}

@@ -1,0 +1,71 @@
+/* Tabs, breadcrumbs, pagination, segmented filters */
+.tabs {
+  display: flex;
+  gap: var(--s-5);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) 0;
+  border: 0;
+  background: none;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.tab:hover { color: var(--ink); }
+.tab[aria-selected='true'],
+.tab.active { color: var(--ink); }
+.tab[aria-selected='true']::after,
+.tab.active::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--ink);
+}
+.tab .count { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--subtle); }
+
+.breadcrumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--muted);
+}
+.breadcrumbs a:hover { color: var(--ink); }
+.breadcrumbs .sep { color: var(--border-strong); }
+
+.pagination { display: flex; align-items: center; gap: var(--s-2); }
+.pagination__info { font-variant-numeric: tabular-nums; }
+
+/* Segmented control: a small group of mutually exclusive filter buttons */
+.segmented {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+.segmented button {
+  padding: 5px var(--s-3);
+  border: 0;
+  border-radius: calc(var(--radius) - 2px);
+  background: none;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.segmented button:hover { color: var(--ink); }
+.segmented button[aria-pressed='true'] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }

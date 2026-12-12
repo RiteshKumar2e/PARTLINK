@@ -1,0 +1,81 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { api, ApiError } from './client';
+import type { Me } from './types';
+
+export const meKey = ['me'] as const;
+
+export function useMe() {
+  return useQuery({
+    queryKey: meKey,
+    queryFn: async () => {
+      try {
+        return await api<Me>('/auth/me');
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) return null;
+        throw e;
+      }
+    },
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+export function useLogin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { email: string; password: string }) => api<Me>('/auth/login', { body }),
+    onSuccess: (me) => {
+      qc.clear();
+      qc.setQueryData(meKey, me);
+    },
+  });
+}
+
+export interface RegisterInput {
+  organizationName: string;
+  organizationType: 'factory' | 'supplier' | 'repair_shop';
+  fullName: string;
+  jobTitle?: string;
+  email: string;
+  password: string;
+  phone?: string;
+  addressLine?: string;
+  city: string;
+  region?: string;
+  country: string;
+  postalCode?: string;
+  latitude: number;
+  longitude: number;
+}
+
+export function useRegister() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: RegisterInput) => api<Me>('/auth/register', { body }),
+    onSuccess: (me) => {
+      qc.clear();
+      qc.setQueryData(meKey, me);
+    },
+  });
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>('/auth/logout', { method: 'POST' }),
+    onSettled: () => {
+      // Update the session query in place (pages still subscribed to it, such as the landing
+      // header, re-render as signed out), then drop every other cached query: no data from the
+      // previous account may survive into the next session.
+      qc.setQueryData(meKey, null);
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== meKey[0] });
+    },
+  });
+}
+
+export const verifyEmail = (token: string) => api<void>('/auth/verify-email', { body: { token } });
+export const resendVerification = () => api<{ sent: boolean; devVerificationUrl?: string }>('/auth/resend-verification', { method: 'POST' });
+export const forgotPassword = (email: string) => api<{ sent: boolean; devResetUrl?: string }>('/auth/forgot-password', { body: { email } });
+export const resetPassword = (token: string, password: string) => api<void>('/auth/reset-password', { body: { token, password } });
+export const changePassword = (currentPassword: string, newPassword: string) =>
+  api<void>('/auth/change-password', { body: { currentPassword, newPassword } });

@@ -1,0 +1,27 @@
+/* Notifications page */
+
+.notification-list { margin: 0; padding: 0; list-style: none; overflow: hidden; }
+.notification-list li + li { border-top: 1px solid var(--border); }
+.notification {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-3);
+  width: 100%;
+  padding: var(--s-4) var(--s-5);
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+.notification:hover { background: var(--surface-hover); }
+.notification:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.notification__dot { flex: none; width: 8px; height: 8px; margin-top: 7px; border-radius: 50%; background: transparent; }
+.notification.is-unread .notification__dot { background: var(--green-600); }
+.notification__main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.notification__title { color: var(--ink-2); }
+.notification.is-unread .notification__title { color: var(--ink); font-weight: 600; }
+.notification__body { font-size: var(--text-sm); color: var(--muted); }
+.notification__time { flex: none; font-size: var(--text-xs); color: var(--subtle); white-space: nowrap; }
