@@ -61,6 +61,11 @@ export function createApp() {
   app.use(express.json({ limit: '2mb' }));
   app.use(cookieParser());
 
+  // The API has no pages; the root only says what this is and where to look.
+  app.get('/', (_req, res) => {
+    res.json({ name: 'PARTLINK API', status: 'ok', health: '/api/health', app: env.APP_URL });
+  });
+
   app.get('/api/health', async (_req, res) => {
     try {
       await client.execute('select 1');
