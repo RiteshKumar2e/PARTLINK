@@ -194,7 +194,8 @@ cd frontend && npm run dev      # App on http://localhost:5173
 
 | Location | Command | Purpose |
 | --- | --- | --- |
-| `backend` | `npm run dev` | Start the API with live reload |
+| `backend` | `npm run dev` | Start the API (no automatic restarts) |
+| `backend` | `npm run dev:watch` | Start the API and restart it whenever a backend file is saved |
 | `backend` | `npm run build` · `npm start` | Compile and run the production build |
 | `backend` | `npm run db:migrate` | Apply migrations to the configured database |
 | `backend` | `npm run db:generate` | Generate a migration from schema changes |
