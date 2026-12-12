@@ -18,9 +18,9 @@
 .hero { border-bottom: 1px solid var(--border); }
 .hero__inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.35fr);
   align-items: center;
-  gap: var(--s-8);
+  gap: var(--s-10);
   padding-top: var(--s-24);
   padding-bottom: var(--s-24);
 }
@@ -102,7 +102,7 @@
 
 @media (max-width: 1024px) {
   .hero__inner { grid-template-columns: 1fr; padding-top: var(--s-16); padding-bottom: var(--s-12); }
-  .hero__art { max-width: 640px; }
+  .hero__art { max-width: 760px; }
   .mk-split { grid-template-columns: 1fr; gap: var(--s-10); }
   .mk-split--reverse .mk-figure { order: 2; }
   .steps { grid-template-columns: repeat(2, 1fr); row-gap: var(--s-8); }
@@ -130,15 +130,15 @@
 .hero-network { display: flex; flex-direction: column; gap: var(--s-4); }
 
 /* Stages: the active one stays at full strength, the rest recede */
-.hn-stage { cursor: pointer; transition: opacity 360ms var(--ease); opacity: 0.5; }
-.hn-stage:hover { opacity: 0.8; }
+.hn-stage { cursor: pointer; transition: opacity 360ms var(--ease); opacity: 0.72; }
+.hn-stage:hover { opacity: 0.9; }
 .hn-stage.is-active { opacity: 1; }
 .hn-faint { opacity: 0.7; }
 
 .hn-route { transition: stroke 300ms var(--ease); }
 .hn-route.is-active {
   stroke: var(--green-700);
-  stroke-width: 1.8;
+  stroke-width: 2.2;
   stroke-dasharray: 6 5;
   animation: hn-flow 0.9s linear infinite;
 }
@@ -150,8 +150,8 @@
 .hn-tag__dot { fill: var(--ink); }
 .hn-tag__box { fill: #fff; stroke: #cfcfc6; transition: stroke 200ms var(--ease); }
 .hn-tag__num-bg { fill: #f1f1ec; transition: fill 200ms var(--ease); }
-.hn-tag__num { font-family: var(--font-mono); font-size: 10px; fill: #646870; }
-.hn-tag__label { font-family: var(--font-sans); font-size: 12px; font-weight: 500; fill: var(--ink); }
+.hn-tag__num { font-family: var(--font-mono); font-size: 11px; fill: #646870; }
+.hn-tag__label { font-family: var(--font-sans); font-size: 13.5px; font-weight: 500; fill: var(--ink); }
 .hn-tag:hover .hn-tag__box { stroke: #9a9c98; }
 .hn-tag:focus-visible .hn-tag__box { stroke: var(--focus); stroke-width: 2; }
 .hn-tag.is-active .hn-tag__box { stroke: var(--ink); }

@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { app, agent, registerOrg, setupDb, PASSWORD, CLIENT, trackOrg, uniqueEmail } from './helpers.js';
+import { app, agent, registerOrg, setupDb, PASSWORD, CLIENT, testPassword, trackOrg, uniqueEmail } from './helpers.js';
 
 beforeAll(setupDb);
 
@@ -58,9 +58,10 @@ describe('authentication', () => {
 
   it('logs in, rejects wrong passwords uniformly, and logs out', async () => {
     const { email } = await registerOrg('factory');
-    const bad = await agent().post('/api/auth/login').send({ email, password: 'Wrong-password-1' });
+    const wrong = testPassword();
+    const bad = await agent().post('/api/auth/login').send({ email, password: wrong });
     expect(bad.status).toBe(401);
-    const unknown = await agent().post('/api/auth/login').send({ email: 'nobody@example.test', password: 'Wrong-password-1' });
+    const unknown = await agent().post('/api/auth/login').send({ email: 'nobody@example.test', password: wrong });
     expect(unknown.status).toBe(401);
     expect(unknown.body.error.message).toBe(bad.body.error.message);
 
@@ -72,9 +73,10 @@ describe('authentication', () => {
   });
 
   it('requires the client header on state-changing requests (CSRF defence)', async () => {
-    const res = await request(app).post('/api/auth/login').send({ email: 'x@example.test', password: 'whatever-1' });
+    const anyPassword = testPassword();
+    const res = await request(app).post('/api/auth/login').send({ email: 'x@example.test', password: anyPassword });
     expect(res.status).toBe(403);
-    const ok = await request(app).post('/api/auth/login').set(CLIENT).send({ email: 'x@example.test', password: 'whatever-1' });
+    const ok = await request(app).post('/api/auth/login').set(CLIENT).send({ email: 'x@example.test', password: anyPassword });
     expect(ok.status).toBe(401);
   });
 
@@ -96,7 +98,7 @@ describe('authentication', () => {
     const fp = await agent().post('/api/auth/forgot-password').send({ email });
     expect(fp.status).toBe(200);
     const token = new URL(fp.body.data.devResetUrl).searchParams.get('token');
-    const newPassword = 'Brand-new-pass-99';
+    const newPassword = testPassword();
     expect((await agent().post('/api/auth/reset-password').send({ token, password: newPassword })).status).toBe(204);
     expect((await a.get('/api/auth/me')).status).toBe(401); // old session revoked
     expect((await agent().post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(401);

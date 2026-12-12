@@ -11,7 +11,9 @@ import { randomUUID } from 'node:crypto';
 
 export const app = createApp();
 export const CLIENT = { 'X-PartLink-Client': 'web' };
-export const PASSWORD = 'Correct-horse-42';
+/** Random per-run passwords: no credential-shaped literals in the repository (and none worth reusing). */
+export const testPassword = (): string => `Pw-${randomUUID()}`;
+export const PASSWORD = testPassword();
 
 let migrated = false;
 export async function setupDb(): Promise<void> {

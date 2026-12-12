@@ -4,6 +4,13 @@ import type { Me } from './types';
 
 export const meKey = ['me'] as const;
 
+/**
+ * When the user signs out on purpose, protected pages should send them to the home page, not to
+ * /login. The auth guard reads this timestamp; it expires so later visits behave normally.
+ */
+let signedOutAt = 0;
+export const signedOutRecently = () => Date.now() - signedOutAt < 5000;
+
 export function useMe() {
   return useQuery({
     queryKey: meKey,
@@ -67,6 +74,7 @@ export function useLogout() {
       // Update the session query in place (pages still subscribed to it, such as the landing
       // header, re-render as signed out), then drop every other cached query: no data from the
       // previous account may survive into the next session.
+      signedOutAt = Date.now();
       qc.setQueryData(meKey, null);
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== meKey[0] });
     },

@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
-import { useMe } from '../../api/auth';
+import { signedOutRecently, useMe } from '../../api/auth';
 import type { Permission } from '../../api/types';
 import { ErrorState, LoadingBlock } from '../../components/ui/States';
 
@@ -8,7 +8,7 @@ export function RequireAuth() {
   const loc = useLocation();
   if (isLoading) return <LoadingBlock label="Loading your workspace…" />;
   if (error) return <div style={{ padding: 32 }}><ErrorState error={error} onRetry={() => void refetch()} /></div>;
-  if (!me) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
+  if (!me) return <Navigate to={signedOutRecently() ? "/" : `/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />;
   return <Outlet />;
 }
 
