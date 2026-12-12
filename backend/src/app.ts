@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { pinoHttp } from 'pino-http';
-import { env, isTest, enforceHttps } from './config/env.js';
+import { env, isProd, isTest, enforceHttps } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { client } from './db/client.js';
 import { loadSession } from './middleware/auth.js';
@@ -48,8 +48,13 @@ export function createApp() {
     app.use(
       pinoHttp({
         logger,
-        customLogLevel: (_req, res, err) => (err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info'),
-        serializers: { req: (r: { method: string; url: string }) => ({ method: r.method, url: r.url }) },
+        // Development stays quiet: only server errors are printed. Production keeps a one-line access log.
+        customLogLevel: (_req, res, err) =>
+          err || res.statusCode >= 500 ? 'error' : !isProd ? 'silent' : res.statusCode >= 400 ? 'warn' : 'info',
+        serializers: {
+          req: (r: { method: string; url: string }) => ({ method: r.method, url: r.url }),
+          res: (r: { statusCode: number }) => ({ statusCode: r.statusCode }),
+        },
       }),
     );
   }
