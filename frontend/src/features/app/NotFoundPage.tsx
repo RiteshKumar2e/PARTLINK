@@ -19,7 +19,7 @@ export function NotFoundPage({ standalone }: { standalone?: boolean }) {
   if (!standalone) return body;
   return (
     <div className="grid-bg" style={{ minHeight: '100vh', padding: 24 }}>
-      <Link to="/"><Logo height={22} /></Link>
+      <Link to="/" aria-label="PARTLINK home"><Logo height={22} /></Link>
       {body}
     </div>
   );

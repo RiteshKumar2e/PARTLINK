@@ -83,4 +83,5 @@ a.list-row:hover { background: var(--surface-hover); }
   .breadcrumbs a,
   .mk-footer__links a,
   a[aria-label='PARTLINK home'] { display: inline-block; padding-block: 4px; margin-block: -2px; }
+  .sort-btn { min-height: 28px; }
 }

@@ -53,7 +53,7 @@ export default function InventoryPage() {
   };
   const SortHead = ({ k, label, num: isNum }: { k: SortKey; label: string; num?: boolean }) => (
     <th className={isNum ? 'num' : undefined} aria-sort={filters.sort === k ? (filters.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
-      <button type="button" className="sort-btn" onClick={() => sortBy(k)} aria-sort={filters.sort === k ? (filters.dir === 'asc' ? 'ascending' : 'descending') : undefined}>
+      <button type="button" className="sort-btn" onClick={() => sortBy(k)}>
         {label} {filters.sort === k && (filters.dir === 'asc' ? <ArrowUp /> : <ArrowDown />)}
       </button>
     </th>
