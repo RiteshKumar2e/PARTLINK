@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="frontend/public/brand/partlink-logo.svg" alt="PARTLINK" height="40">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="frontend/public/brand/partlink-logo-white.svg">
+    <source media="(prefers-color-scheme: light)" srcset="frontend/public/brand/partlink-logo.svg">
+    <img src="frontend/public/brand/partlink-logo.svg" alt="PARTLINK" height="40">
+  </picture>
 </p>
 
 <p align="center">

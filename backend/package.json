@@ -12,6 +12,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate.ts",
     "db:seed": "tsx src/db/seed.ts",
+    "admin:create": "tsx src/db/create-admin.ts",
     "test": "vitest run"
   },
   "dependencies": {
