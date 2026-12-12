@@ -55,7 +55,7 @@ const parsed = schema.safeParse(process.env);
 if (!parsed.success) {
   console.error('Invalid environment configuration:');
   for (const issue of parsed.error.issues) console.error(`  - ${issue.path.join('.')}: ${issue.message}`);
-  console.error('Set the values in backend/.env (see backend/.env.example).');
+  console.error(process.env.VERCEL ? 'Set them in Vercel: Project > Settings > Environment Variables, then redeploy.' : 'Set the values in backend/.env (see backend/.env.example).');
   process.exit(1);
 }
 
