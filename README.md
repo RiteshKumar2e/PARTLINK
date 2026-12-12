@@ -204,6 +204,7 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | `backend` | `npm run db:migrate` | Apply migrations to the configured database |
 | `backend` | `npm run db:generate` | Generate a migration from schema changes |
 | `backend` | `npm run db:seed` | Load demo data (`-- --reset` to recreate it) |
+| `backend` | `npm run admin:create` | Create the platform admin (`ADMIN_EMAIL`, `ADMIN_PASSWORD` set for that one command) |
 | `backend` | `npm test` | Run the test suite |
 | `backend` | `npm run typecheck` | Type-check the API |
 | `frontend` | `npm run dev` | Start the development server |
