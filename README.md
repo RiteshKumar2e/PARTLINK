@@ -80,7 +80,7 @@ npm install
 
 `npm run db:seed -- --reset` deletes and recreates the demo organizations. It only touches organizations created as demo data.
 
-The seed creates organizations labelled "Demo ·" in the Pune area. All demo accounts use the password `PartlinkDemo2026`:
+The seed creates organizations labelled "Demo ·" in the Pune area. Every demo account uses the password you set in `SEED_DEMO_PASSWORD` in `backend/.env`. It is kept out of source code on purpose:
 
 | Account | Role |
 | --- | --- |

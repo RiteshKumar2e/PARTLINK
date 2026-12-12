@@ -22,7 +22,16 @@ import { submitQuotation, acceptQuotation } from '../modules/quotations/quotatio
 import { submitQuotationSchema } from '../modules/quotations/quotations.schemas.js';
 import { updateProcurementStatus } from '../modules/procurements/procurements.service.js';
 
-export const DEMO_PASSWORD = 'PartlinkDemo2026';
+/** The demo accounts' password comes from backend/.env (SEED_DEMO_PASSWORD), never from source code. */
+function demoPassword(): string {
+  const p = env.SEED_DEMO_PASSWORD;
+  if (!p) {
+    logger.fatal('SEED_DEMO_PASSWORD is not set. Add it to backend/.env (at least 10 characters, letters and numbers), then run the seed again.');
+    process.exit(1);
+  }
+  return p;
+}
+
 
 interface DemoOrg {
   key: string;
@@ -116,7 +125,7 @@ export async function seed(opts: { reset?: boolean } = {}): Promise<void> {
     return;
   }
 
-  const passwordHash = await hashPassword(DEMO_PASSWORD);
+  const passwordHash = await hashPassword(demoPassword());
   const ids: Record<string, { orgId: string; userId: string }> = {};
   for (const o of ORGS) {
     const orgId = newId();
@@ -246,7 +255,7 @@ export async function seed(opts: { reset?: boolean } = {}): Promise<void> {
   );
 
   logger.info(
-    { accounts: ORGS.map((o) => `${o.email} (${o.type})`), password: DEMO_PASSWORD, database: env.TURSO_DATABASE_URL.replace(/^[a-z]+:\/\//, '').split('/')[0] },
+    { accounts: ORGS.map((o) => `${o.email} (${o.type})`), database: env.TURSO_DATABASE_URL.replace(/^[a-z]+:\/\//, '').split('/')[0] },
     'Demo data created',
   );
 }
