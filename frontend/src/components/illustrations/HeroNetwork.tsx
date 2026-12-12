@@ -184,7 +184,7 @@ export function HeroNetwork() {
 
         <StageTag at={[2, 11.2, 3.4]} index={0} active={active === 0} dx={-30} dy={-48} onSelect={select} />
         <StageTag at={[11, 11, 3.4]} index={1} active={active === 1} dx={0} dy={-52} onSelect={select} />
-        <StageTag at={[16, 1.5, 3]} index={2} active={active === 2} dx={-6} dy={-46} onSelect={select} />
+        <StageTag at={[18, 4, 1.5]} index={2} active={active === 2} dx={14} dy={104} onSelect={select} />
         <StageTag at={[9, -1.4, 1.65]} index={3} active={active === 3} dx={44} dy={-50} onSelect={select} />
         <StageTag at={[4, 2, 1.6]} index={4} active={active === 4} dx={-6} dy={-44} onSelect={select} />
         <StageTag at={[3.25, 13.65, 1.6]} index={5} active={active === 5} dx={-44} dy={96} onSelect={select} />
