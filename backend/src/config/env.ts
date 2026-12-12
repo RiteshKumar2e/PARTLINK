@@ -33,12 +33,6 @@ const schema = z.object({
     .trim()
     .refine((v) => v !== 'your-turso-auth-token', 'TURSO_AUTH_TOKEN is still the placeholder. Create one with "turso db tokens create partlink" and paste it into backend/.env.')
     .refine((v) => v.length >= 20, 'TURSO_AUTH_TOKEN looks invalid.'),
-  SEED_DEMO_PASSWORD: z
-    .string()
-    .trim()
-    .optional()
-    .transform((v) => v || undefined)
-    .refine((v) => v === undefined || (v.length >= 10 && /[A-Za-z]/.test(v) && /d/.test(v)), 'SEED_DEMO_PASSWORD needs at least 10 characters with letters and numbers.'),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   APP_URL: z.string().url().default('http://localhost:5173'),
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(14),

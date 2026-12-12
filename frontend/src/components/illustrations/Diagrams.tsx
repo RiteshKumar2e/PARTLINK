@@ -86,7 +86,7 @@ export function NetworkRings() {
       {[60, 110, 160].map((r, i) => (
         <g key={r}>
           <circle cx={c.x} cy={c.y} r={r} fill="none" stroke="#cfcfc6" strokeDasharray={i === 2 ? '4 4' : undefined} />
-          <text x={c.x + r * 0.71 + 4} y={c.y - r * 0.71} fontSize="10" fill="#8f9399" style={mono}>{[25, 50, 100][i]} km</text>
+          <text x={c.x + r * 0.71 + 4} y={c.y - r * 0.71} fontSize="10" fill="#6d7076" style={mono}>{[25, 50, 100][i]} km</text>
         </g>
       ))}
       {nodes.filter((n) => n.on).map((n, i) => (
@@ -129,7 +129,7 @@ export function LifecycleTrack() {
             <circle cx={x} cy={40} r={cur ? 9 : 7} fill={done ? '#1f6f4a' : '#fff'} stroke={done || cur ? '#1f6f4a' : '#cfcfc6'} strokeWidth="2" />
             {cur && <circle cx={x} cy={40} r="3" fill="#1f6f4a" />}
             <text x={x} y={74} textAnchor="middle" fontSize="12" fontWeight={cur ? 600 : 500} fill={i > 3 ? '#8f9399' : '#14161a'}>{s}</text>
-            <text x={x} y={92} textAnchor="middle" fontSize="10" fill="#8f9399" style={mono}>{String(i + 1).padStart(2, '0')}</text>
+            <text x={x} y={92} textAnchor="middle" fontSize="10" fill="#6d7076" style={mono}>{String(i + 1).padStart(2, '0')}</text>
           </g>
         );
       })}

@@ -5,6 +5,7 @@
  *   npm run db:seed            create demo data if absent
  *   npm run db:seed -- --reset delete all demo organizations (cascades) and recreate
  */
+import { randomBytes } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { env, isProd } from '../config/env.js';
 import { logger } from '../lib/logger.js';
@@ -22,14 +23,13 @@ import { submitQuotation, acceptQuotation } from '../modules/quotations/quotatio
 import { submitQuotationSchema } from '../modules/quotations/quotations.schemas.js';
 import { updateProcurementStatus } from '../modules/procurements/procurements.service.js';
 
-/** The demo accounts' password comes from backend/.env (SEED_DEMO_PASSWORD), never from source code. */
+/**
+ * Demo accounts get a random password on every seed run. It is printed once in the terminal and
+ * never stored in source code or configuration.
+ */
+const DEMO_LOGIN_SECRET = `Demo-${randomBytes(6).toString('hex')}`;
 function demoPassword(): string {
-  const p = env.SEED_DEMO_PASSWORD;
-  if (!p) {
-    logger.fatal('SEED_DEMO_PASSWORD is not set. Add it to backend/.env (at least 10 characters, letters and numbers), then run the seed again.');
-    process.exit(1);
-  }
-  return p;
+  return DEMO_LOGIN_SECRET;
 }
 
 
@@ -258,6 +258,11 @@ export async function seed(opts: { reset?: boolean } = {}): Promise<void> {
     { accounts: ORGS.map((o) => `${o.email} (${o.type})`), database: env.TURSO_DATABASE_URL.replace(/^[a-z]+:\/\//, '').split('/')[0] },
     'Demo data created',
   );
+  // Printed directly (not through the logger, which redacts secrets) so it can be used to sign in.
+  process.stdout.write(`
+Demo accounts password for this seed run: ${DEMO_LOGIN_SECRET}
+
+`);
 }
 
 const isEntry = process.argv[1] && /seed\.(ts|js)$/.test(process.argv[1]);

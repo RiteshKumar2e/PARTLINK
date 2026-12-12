@@ -1,163 +1,266 @@
-# PARTLINK
+<p align="center">
+  <img src="frontend/public/brand/partlink-logo.svg" alt="PARTLINK" height="40">
+</p>
 
-PARTLINK is a network for finding industrial spare parts and buying them in an emergency. It connects four kinds of organization: factories, suppliers and dealers, repair shops, and the people who run the platform. When a production line stops, the factory finds the part in stock that already exists nearby. Matches are made on manufacturer part numbers and technical specifications. Every listing shows how recently its stock was confirmed. Quotations, acceptance and fulfilment are all recorded.
+<p align="center">
+  <strong>The right part. Without the wait.</strong><br>
+  A network for finding industrial spare parts and buying them in an emergency, built for factories, suppliers, dealers and repair shops.
+</p>
+
+<p align="center">
+  <img alt="Node.js 22+" src="https://img.shields.io/badge/node-22%2B-1F6F4A">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-strict-14161A">
+  <img alt="React 19" src="https://img.shields.io/badge/React-19-14161A">
+  <img alt="Express 5" src="https://img.shields.io/badge/Express-5-14161A">
+  <img alt="Database: Turso" src="https://img.shields.io/badge/database-Turso%20(libSQL)-1F6F4A">
+</p>
+
+---
+
+## Contents
+
+- [Overview](#overview)
+- [Features](#features)
+- [Tech stack](#tech-stack)
+- [Architecture](#architecture)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Scripts](#scripts)
+- [Demo accounts](#demo-accounts)
+- [Testing](#testing)
+- [Deployment](#deployment)
+- [Security](#security)
+- [Roadmap](#roadmap)
+
+## Overview
+
+When a production line stops for want of one bearing, belt, sensor or motor, every hour of downtime is expensive. Often the part is already on a shelf a few kilometres away, at a dealer, a repair shop or another plant's maintenance store, but nobody can see it.
+
+PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
+
+1. **List.** Suppliers, dealers and repair shops publish spare-part inventory with manufacturer part numbers, technical specifications, condition and the date the stock was last confirmed.
+2. **Request.** A factory describes the part it needs, its specifications, the quantity and the deadline.
+3. **Match.** The matching engine compares part numbers and specifications in standard units, excludes listings that conflict with what the buyer stated, and notifies the organizations that hold matching stock.
+4. **Quote and buy.** Suppliers confirm availability and send quotations. The buyer compares them side by side and accepts one. Acceptance creates a procurement record and reserves the stock in a single transaction.
+5. **Fulfil.** Dispatch, receipt and completion are recorded, so every step is auditable.
+
+## Features
+
+**Discovery and matching**
+- Search by part number, model, manufacturer, description and technical specification
+- Part numbers normalized for comparison; specifications converted to standard units (mm, V, W, A, rpm, bar, L/min, °C, Hz, kg, N·m)
+- Results ranked in tiers: exact part number, full specification match, possible alternative, text only. Every result explains why it matched
+- Compatibility treated as a hard rule: a listing whose stated specification conflicts with the requirement is excluded, never just ranked lower
+- Stock confidence derived from the date stock was last verified: confirmed, aging or unconfirmed
+
+**Inventory**
+- Create, edit and archive listings, with specifications, condition (new, refurbished, used), pricing and visibility (network or private)
+- CSV and XLSX import with column mapping, row-level validation and an error report
+- Image uploads checked by file content, not just by the declared file type
+
+**Emergency procurement**
+- Request lifecycle: Open → Matching → Quotations → Accepted → Fulfilment → Completed, plus cancellation and automatic expiry
+- Quotation comparison, acceptance and rejection
+- Accepting a quotation, creating the procurement and reserving stock happen in one transaction. Guards stop two acceptances of the same request and stop stock being sold twice
+- Every procurement records its status transitions and keeps a full audit trail
+
+**Network and organizations**
+- Supplier map (Leaflet and OpenStreetMap) showing distance, verification status, listings and how fresh each organization's stock is
+- Organization profiles, team invitations and role-based access control by organization type and member role
+- Business verification and moderation tools for platform administrators
+
+**Notifications and analytics**
+- In-app notifications, with email (SMTP) for urgent matches and workflow events
+- Analytics label each metric as measured or estimated and state how it was calculated
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite, React Router, TanStack Query, Leaflet, IBM Plex type |
+| Backend | Node.js 22, Express 5, TypeScript, Zod, pino |
+| Database | [Turso](https://turso.tech) (hosted libSQL) with Drizzle ORM and SQL migrations |
+| Auth | Server-side sessions in an httpOnly cookie, bcrypt password hashing |
+| Files | Multer, with image checks based on file content; papaparse and exceljs for imports |
+| Testing | Vitest, Supertest |
+
+## Architecture
 
 ```
-frontend/   React 19 + Vite + TypeScript single-page app
-backend/    Express 5 + TypeScript API, Drizzle ORM, migrations, seed and tests
+PARTLINK/
+├── frontend/                 Single-page application
+│   ├── public/brand/         Logo, symbol and favicon assets
+│   └── src/
+│       ├── api/              Typed API client and data hooks
+│       ├── components/       UI kit, map, brand and illustrations
+│       ├── features/         Pages, one folder per product area
+│       ├── lib/              Formatting and label helpers
+│       └── styles/           Design tokens, base, layout, components, pages
+└── backend/                  REST API
+    ├── migrations/           SQL migrations (Drizzle)
+    ├── src/
+    │   ├── config/           Validated environment configuration
+    │   ├── db/               Schema, client, migration runner, demo seed
+    │   ├── middleware/       Auth, CSRF, rate limiting, error handling
+    │   └── modules/          auth · organizations · inventory · matching · requests
+    │                         quotations · procurements · notifications · analytics
+    │                         admin · audit
+    └── tests/
+        ├── unit/             Matching rules and configuration guards
+        └── integration/      End-to-end API tests against a test database
 ```
 
-## Database: hosted Turso only
+All application data lives in a single hosted Turso database. The backend never falls back to a local or in-memory database. If Turso is unreachable, it fails with a clear error and returns `503` instead of switching databases.
 
-PARTLINK has one database: a hosted [Turso](https://turso.tech) (libSQL) instance, reached through `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN`.
+## Getting started
 
-- There is no local SQLite file, no in-memory database and no fallback.
-- At startup the backend validates that the URL is a hosted one (`libsql://`, `https://` or `wss://`). It refuses `file:` and `:memory:` URLs and exits with a clear error.
-- If Turso cannot be reached at startup, the server stops and explains why. If Turso becomes unreachable while the server is running, requests get `503 DATABASE_UNAVAILABLE`. The server never switches to another database.
-- Credentials live only in `backend/.env`. `backend/.env.example` contains placeholders only.
+### Prerequisites
 
-## Requirements
+- Node.js 22 or newer
+- A [Turso](https://turso.tech) account and the [Turso CLI](https://docs.turso.tech/cli/introduction)
 
-- Node.js 22 or newer, and npm 10 or newer
-- A Turso account and the [Turso CLI](https://docs.turso.tech/cli/introduction)
-
-## 1. Create the Turso database
+### 1. Create the database
 
 ```bash
-turso auth login
 turso db create partlink
-turso db show partlink --url        # → libsql://partlink-<org>.turso.io
-turso db tokens create partlink     # → auth token
+turso db show partlink --url        # database URL
+turso db tokens create partlink     # auth token
 ```
 
-To run the integration tests, also create a **separate** test database. The tests write and delete records, so never point them at the application database:
+### 2. Configure the environment
 
 ```bash
-turso db create partlink-test
-turso db show partlink-test --url
-turso db tokens create partlink-test
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
 ```
 
-## 2. Configure environment
+Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` and `SEED_DEMO_PASSWORD` in `backend/.env`. See [Configuration](#configuration) for every option.
 
-```bash
-cd backend
-cp .env.example .env      # then edit .env
-```
-
-| Variable | Purpose |
-| --- | --- |
-| `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` | Application database (required) |
-| `TURSO_TEST_DATABASE_URL`, `TURSO_TEST_AUTH_TOKEN` | Separate test database. Optional; enables the integration tests |
-| `PORT` | API port (default `4000`) |
-| `CORS_ORIGINS` | Allowed frontend origins, comma-separated |
-| `APP_URL` | Public frontend URL, used in email links |
-| `SESSION_TTL_DAYS`, `COOKIE_SECURE` | Session lifetime. Set `COOKIE_SECURE=true` behind HTTPS |
-| `UPLOAD_DIR`, `MAX_UPLOAD_MB` | Where product images are stored, and the upload size limit |
-| `STOCK_STALE_DAYS` | Days after which a listing's stock counts as unconfirmed |
-| `DOWNTIME_BASELINE_HOURS` | Assumed conventional sourcing time. Used only for the *estimated* downtime-avoided metric |
-| `EMAIL_DRIVER` | `log` writes emails to the server log; `smtp` sends them through `SMTP_*` |
-| `WHATSAPP_ENABLED` | Leave `false`. See [External services](#external-services) |
-
-The frontend has its own `frontend/.env` (copy it from `frontend/.env.example`):
-
-| Variable | Purpose |
-| --- | --- |
-| `VITE_API_URL` | API origin. Leave empty in development: Vite proxies `/api` and `/uploads` to `localhost:4000` |
-| `VITE_MAP_TILE_URL`, `VITE_MAP_ATTRIBUTION` | Map tile server and its attribution text (OpenStreetMap by default) |
-
-## 3. Install, migrate, seed
+### 3. Install, migrate and seed
 
 ```bash
 cd backend
 npm install
-npm run db:migrate        # applies backend/migrations/*.sql to the configured Turso database
-npm run db:seed           # optional demo data (refuses to run when NODE_ENV=production)
-
+npm run db:migrate
+npm run db:seed          # optional demo data
 cd ../frontend
 npm install
 ```
 
-`npm run db:seed -- --reset` deletes and recreates the demo organizations. It only touches organizations created as demo data.
+### 4. Run
 
-The seed creates organizations labelled "Demo ·" in the Pune area. Every demo account uses the password you set in `SEED_DEMO_PASSWORD` in `backend/.env`. It is kept out of source code on purpose:
+```bash
+cd backend  && npm run dev      # API on http://localhost:4000
+cd frontend && npm run dev      # App on http://localhost:5173
+```
 
-| Account | Role |
+## Configuration
+
+### Backend (`backend/.env`)
+
+| Variable | Required | Description |
+| --- | :---: | --- |
+| `TURSO_DATABASE_URL` | ✓ | Hosted Turso URL (`libsql://…`) |
+| `TURSO_AUTH_TOKEN` | ✓ | Turso auth token |
+| `SEED_DEMO_PASSWORD` | Seed only | Password for every demo account (10+ characters, letters and numbers) |
+| `PORT` |  | API port. Default `4000` |
+| `CORS_ORIGINS` |  | Allowed frontend origins, comma-separated |
+| `APP_URL` |  | Public frontend URL, used in email links |
+| `SESSION_TTL_DAYS` |  | Session lifetime in days. Default `14` |
+| `COOKIE_SECURE` |  | Set to `true` when served over HTTPS |
+| `UPLOAD_DIR`, `MAX_UPLOAD_MB` |  | Image storage directory and upload size limit |
+| `STOCK_STALE_DAYS` |  | Days after which a listing's stock counts as unconfirmed. Default `14` |
+| `DOWNTIME_BASELINE_HOURS` |  | Assumed conventional sourcing time for the *estimated* downtime-avoided metric |
+| `EMAIL_DRIVER` |  | `log` (development) or `smtp` |
+| `EMAIL_FROM`, `SMTP_*` |  | SMTP settings, used when `EMAIL_DRIVER=smtp` |
+| `TURSO_TEST_DATABASE_URL`, `TURSO_TEST_AUTH_TOKEN` |  | A separate database for integration tests |
+
+### Frontend (`frontend/.env`)
+
+| Variable | Description |
+| --- | --- |
+| `VITE_API_URL` | API origin. Leave empty in development: Vite forwards `/api` and `/uploads` to port 4000 |
+| `VITE_MAP_TILE_URL` | Map tile server URL. Default: OpenStreetMap |
+| `VITE_MAP_ATTRIBUTION` | Attribution text for the tile provider |
+
+## Scripts
+
+| Location | Command | Purpose |
+| --- | --- | --- |
+| `backend` | `npm run dev` | Start the API with live reload |
+| `backend` | `npm run build` · `npm start` | Compile and run the production build |
+| `backend` | `npm run db:migrate` | Apply migrations to the configured database |
+| `backend` | `npm run db:generate` | Generate a migration from schema changes |
+| `backend` | `npm run db:seed` | Load demo data (`-- --reset` to recreate it) |
+| `backend` | `npm test` | Run the test suite |
+| `backend` | `npm run typecheck` | Type-check the API |
+| `frontend` | `npm run dev` | Start the development server |
+| `frontend` | `npm run build` | Type-check and build for production |
+| `frontend` | `npm run preview` | Serve the production build locally |
+
+## Demo accounts
+
+`npm run db:seed` creates demo organizations around Pune, all clearly labelled "Demo ·". It refuses to run when `NODE_ENV=production`. Every account below signs in with the password set in `SEED_DEMO_PASSWORD`.
+
+| Email | Organization type |
 | --- | --- |
 | `admin@demo.partlink.local` | Platform administrator |
-| `factory-a@demo.partlink.local` | Factory. Has a live critical bearing request |
+| `factory-a@demo.partlink.local` | Factory, with a live critical request |
 | `factory-b@demo.partlink.local` | Factory holding surplus spares |
 | `supplier@demo.partlink.local` | Verified bearing and transmission supplier |
-| `supplier2@demo.partlink.local` | Supplier with verification pending |
+| `supplier2@demo.partlink.local` | Supplier pending verification |
 | `pneumatics@demo.partlink.local` | Pneumatics and controls supplier |
 | `repair@demo.partlink.local` | Repair shop (used and refurbished stock) |
 
-The seed builds everything through the real services, including one completed transaction and one open request that has already been matched. As a result, the history and analytics for that data match what the application itself would have recorded.
-
-## 4. Run in development
+## Testing
 
 ```bash
-# terminal 1
-cd backend && npm run dev          # http://localhost:4000  (runs pending migrations on start)
-
-# terminal 2
-cd frontend && npm run dev         # http://localhost:5173
+cd backend && npm test
 ```
 
-When `EMAIL_DRIVER=log` and the app is not in production, the verification and password-reset links are written to the backend log. They are also returned in the API response, so you can complete these flows without an SMTP server.
+- **Unit tests** cover part-number normalization, unit conversion, the rules for comparing specifications, and the guards that reject missing or local database configuration.
+- **Integration tests** call the real API against a separate Turso database, set through `TURSO_TEST_DATABASE_URL` and `TURSO_TEST_AUTH_TOKEN`. They cover:
+  - authentication, sessions, and access control by role
+  - inventory management, CSV and XLSX import, and image validation
+  - matching and its exclusions
+  - the complete request-to-completion workflow
+  - two buyers accepting the same request at once
+  - oversell protection
+  - analytics and migration integrity
 
-## 5. Testing
-
-```bash
-cd backend
-npm test                 # unit tests always; integration tests too when TURSO_TEST_* is set
-npm run typecheck
-
-cd ../frontend
-npm run build            # type-checks and builds
-```
-
-- **Unit tests** (`backend/tests/unit`) cover part-number normalization, unit conversion, the rules for comparing specifications, and the startup guard that rejects missing or local database URLs. They need no database.
-- **Integration tests** (`backend/tests/integration`) run against the separate Turso test database, using the real API through supertest. They cover:
-  - authentication, sessions and access control by role
-  - inventory CRUD, CSV and XLSX import, and image validation
-  - the matching engine and its exclusions
-  - the whole emergency workflow: request → match → quotation → accept → fulfil → complete
-  - a concurrent double-accept, where exactly one accept succeeds and the other gets `409`
-  - oversell protection, and release of reserved stock on cancel
-  - analytics
-  - migration integrity: foreign keys and indexes
-
-  Each test file deletes the organizations it created. The suite refuses to start if the test URL is the same as the application URL.
+  The suite refuses to run against the application database. Test passwords are generated randomly on each run.
 
 ## Deployment
 
-**Backend**
+**API**
+1. On the server, run `npm ci`, `npm run build`, `npm run db:migrate`, then `npm start`.
+2. Set `NODE_ENV=production`, `COOKIE_SECURE=true` and `EMAIL_DRIVER=smtp`, and set `CORS_ORIGINS` and `APP_URL` to the public frontend origin.
+3. Mount persistent storage at `UPLOAD_DIR`.
 
-1. Run `npm ci && npm run build`, then `npm run db:migrate`, then `npm start` (Node 22). Set `NODE_ENV=production`, `COOKIE_SECURE=true`, `EMAIL_DRIVER=smtp` with the `SMTP_*` settings, and set `CORS_ORIGINS` and `APP_URL` to the real frontend origin.
-2. Give `UPLOAD_DIR` a persistent volume. To keep images in object storage instead, replace the storage functions in `backend/src/modules/inventory/images.ts`.
-3. Run a single instance, or several behind a load balancer. Sessions are stored in the database, so instances share no state. The expiry sweep is safe to run on every instance.
+Sessions are stored in the database, so you can run several API instances behind a load balancer.
 
 **Frontend**
+1. Run `npm ci` and `npm run build`.
+2. Serve `frontend/dist` as static files, falling back to `index.html` for client-side routes.
+3. Either route `/api` and `/uploads` to the API on the same origin, or set `VITE_API_URL` to the API origin before building.
 
-1. Run `npm ci && npm run build` and serve `frontend/dist` as static files, with a fallback to `index.html` so client-side routes work.
-2. Either serve the frontend and API from the same origin, with `/api` and `/uploads` routed to the backend, or set `VITE_API_URL` to the API origin before building and add the frontend origin to `CORS_ORIGINS`. The session cookie is `SameSite=Lax`, so the frontend and API must share a registrable domain.
+The session cookie is `SameSite=Lax`, so the frontend and API must share a registrable domain.
 
-## External services
+## Security
 
-- **Email:** SMTP through nodemailer. Notifications are always stored in the app first. Email is an additional channel for urgent matches and workflow events.
-- **WhatsApp:** not implemented. The channel interface exists (`backend/src/modules/notifications/channels.ts`), and the admin overview reports it as disabled. Connecting a provider such as the WhatsApp Business Cloud API means adding an adapter there.
-- **Maps:** Leaflet with OpenStreetMap tiles. Before real production traffic, check the [OSM tile usage policy](https://operations.osmfoundation.org/policies/tiles/) and set `VITE_MAP_TILE_URL` to a commercial or self-hosted tile provider. Distances are straight-line (haversine), not road distances.
+- Passwords are hashed with bcrypt. Sessions are random tokens, stored only as SHA-256 hashes, and sent in an `httpOnly` cookie
+- Requests that change data must carry a custom client header, which blocks cross-site request forgery (CSRF); CORS accepts only listed origins
+- Rate limits apply to authentication, the general API and uploads
+- Security headers are set with Helmet; uploaded files are served with `nosniff`
+- All input is validated with Zod; errors are returned in one consistent format
+- Access is enforced on the server by organization type, member role, verified email and suspension status
+- Admin actions and every procurement step are written to an append-only audit log
+- Credentials are read only from `backend/.env`, which is excluded from version control
 
-## Troubleshooting
+## Roadmap
 
-- **`Cannot find native binding` from rolldown/vitest on Windows.** This is an npm bug with optional dependencies. Run `npm i --no-save @rolldown/binding-win32-x64-msvc` in the affected package (`backend` or `frontend`), or delete `node_modules` and `package-lock.json` and reinstall.
-- **The server exits with `TURSO_DATABASE_URL must be a hosted Turso URL`.** The URL must start with `libsql://`, `https://` or `wss://`. Local files are deliberately rejected.
-- **`Cannot reach the Turso database` at startup.** Check the URL and token (`turso db tokens create <db>`) and your network connection. The server does not start without its database.
-
-## Known limitations
-
-- Product images go to local disk. An object-storage adapter is not included.
-- Search and filtering are carried out in SQL with `LIKE`. Turso FTS5 or an external search index is the next step once listings number in the hundreds of thousands.
-- Business verification is a manual review by platform admins. No GSTIN or CIN registry lookup is wired in.
-- Payments are not handled. Procurement records what was agreed; payment happens outside the platform.
+- Object storage adapter for product images
+- Full-text search index for very large catalogues
+- Automated business registration lookup (GSTIN, CIN)
+- WhatsApp Business notification channel
+- Road-distance and delivery-time estimates

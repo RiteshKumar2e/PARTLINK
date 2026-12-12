@@ -158,7 +158,7 @@
 .hn-tag.is-active .hn-tag__num-bg { fill: var(--green-700); }
 .hn-tag.is-active .hn-tag__num { fill: #fff; }
 .hn-tag.is-active .hn-tag__leader { stroke: var(--ink); }
-.hn-caption { font-family: var(--font-mono); font-size: 11px; fill: #8f9399; }
+.hn-caption { font-family: var(--font-mono); font-size: 11px; fill: var(--subtle); }
 
 /* Status card */
 .hn-card {
