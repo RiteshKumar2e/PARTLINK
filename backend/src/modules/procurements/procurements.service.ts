@@ -192,6 +192,12 @@ export async function getProcurement(id: string, org: Organization) {
 
   return {
     ...row.p,
+    // The list fields too: the detail shares the list item's shape (title, urgency mark).
+    buyerName: row.buyer.name,
+    supplierName: row.supplier.name,
+    requestReference: row.request.reference,
+    partName: row.request.partName,
+    urgency: row.request.urgency,
     myRole: party ?? 'observer',
     allowedTransitions: party ? allowedTransitions(row.p.status, party) : [],
     buyer: contact(row.buyer),

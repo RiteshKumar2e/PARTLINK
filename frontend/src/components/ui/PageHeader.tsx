@@ -36,7 +36,7 @@ export function PageHeader({
           </nav>
         )}
         <h1 className="page-title">{title}</h1>
-        {meta}
+        {meta && <div className="page-header__meta">{meta}</div>}
         {subtitle && <p className="page-subtitle">{subtitle}</p>}
       </div>
       {actions && <div className="page-actions">{actions}</div>}

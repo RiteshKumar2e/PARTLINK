@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { and, count, desc, eq, like, or, sql } from 'drizzle-orm';
+import { and, count, desc, eq, like, ne, or, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { db } from '../../db/client.js';
 import { inventoryItems, listingReports, organizations, partRequests, sessions, users, ORG_TYPES, VERIFICATION_STATUSES, REPORT_STATUSES, REQUEST_STATUSES } from '../../db/schema.js';
@@ -35,6 +35,8 @@ adminRouter.get('/organizations', async (req, res) => {
     req.query,
   );
   const where = and(
+    // The platform's own organization cannot be verified or suspended, so it is not listed for review.
+    ne(organizations.type, 'platform'),
     q.q ? or(like(sql`lower(${organizations.name})`, like_(q.q)), like(sql`lower(coalesce(${organizations.city}, ''))`, like_(q.q))) : undefined,
     q.type ? eq(organizations.type, q.type) : undefined,
     q.status ? eq(organizations.verificationStatus, q.status) : undefined,

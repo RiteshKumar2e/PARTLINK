@@ -8,6 +8,7 @@
   margin-bottom: var(--s-6);
 }
 .page-header__text { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.page-header__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2) var(--s-3); }
 .page-title { font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.02em; }
 .page-subtitle { color: var(--muted); max-width: 680px; }
 .page-actions { display: flex; flex-wrap: wrap; gap: var(--s-2); }
@@ -73,4 +74,13 @@ a.list-row:hover { background: var(--surface-hover); }
   .page-actions .btn { flex: 1; }
   .panel__header,
   .panel__body { padding-left: var(--s-4); padding-right: var(--s-4); }
+}
+
+/* Touch screens: small text links get at least a 24px-tall tap area (WCAG 2.2 target size)
+   without changing how they look. */
+@media (pointer: coarse) {
+  .link,
+  .breadcrumbs a,
+  .mk-footer__links a,
+  a[aria-label='PARTLINK home'] { display: inline-block; padding-block: 4px; margin-block: -2px; }
 }

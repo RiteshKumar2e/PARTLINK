@@ -165,3 +165,8 @@
 
 /* Spam honeypot: kept out of view and out of the accessibility tree */
 .hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Touch screens of any width (phones and tablets): 16px text stops iOS/iPadOS zooming in on focus. */
+@media (pointer: coarse) {
+  .input, .select, .textarea, input[type='file'] { font-size: 16px; }
+}
