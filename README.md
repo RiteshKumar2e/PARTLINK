@@ -154,7 +154,7 @@ npm install
 ### 4. Run
 
 ```bash
-cd backend  && npm run dev      # API on http://localhost:4000
+cd backend  && npm run dev      # API on http://localhost:8000
 cd frontend && npm run dev      # App on http://localhost:5173
 ```
 
@@ -166,7 +166,7 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | --- | :---: | --- |
 | `TURSO_DATABASE_URL` | ✓ | Hosted Turso URL (`libsql://…`) |
 | `TURSO_AUTH_TOKEN` | ✓ | Turso auth token |
-| `PORT` |  | API port. Default `4000` |
+| `PORT` |  | API port. Default `8000` |
 | `CORS_ORIGINS` |  | Allowed frontend origins, comma-separated |
 | `APP_URL` |  | Public frontend URL, used in email links |
 | `SESSION_TTL_DAYS` |  | Session lifetime in days. Default `14` |
@@ -183,7 +183,7 @@ cd frontend && npm run dev      # App on http://localhost:5173
 
 | Variable | Description |
 | --- | --- |
-| `VITE_API_URL` | API origin. Leave empty in development: Vite forwards `/api` and `/uploads` to port 4000 |
+| `VITE_API_URL` | API origin. Leave empty in development: Vite forwards `/api` and `/uploads` to port 8000 |
 | `VITE_MAP_TILE_URL` | Map tile server URL. Default: OpenStreetMap |
 | `VITE_MAP_ATTRIBUTION` | Attribution text for the tile provider |
 | `VITE_SITE_URL` | Public origin (e.g. `https://partlink.example`). Enables `sitemap.xml`, the canonical URL and absolute social-preview links at build time |

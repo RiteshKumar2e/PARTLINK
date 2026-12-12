@@ -44,7 +44,7 @@ function siteMeta(siteUrl: string | undefined): Plugin {
 
 /** In development, answer with a clear 503 instead of a raw socket error when the API is not running. */
 const apiProxy: ProxyOptions = {
-  target: 'http://localhost:4000',
+  target: 'http://localhost:8000',
   changeOrigin: false,
   configure(proxy) {
     proxy.on('error', (_err, _req, res) => {
@@ -52,14 +52,14 @@ const apiProxy: ProxyOptions = {
       res.writeHead(503, { 'Content-Type': 'application/json' });
       res.end(
         JSON.stringify({
-          error: { code: 'API_UNAVAILABLE', message: 'The PARTLINK API is not running on port 4000. Start it with "npm run dev" in backend/.' },
+          error: { code: 'API_UNAVAILABLE', message: 'The PARTLINK API is not running on port 8000. Start it with "npm run dev" in backend/.' },
         }),
       );
     });
   },
 };
 
-// In development the API runs on :4000; proxying keeps cookies first-party (same origin).
+// In development the API runs on :8000; proxying keeps cookies first-party (same origin).
 export default defineConfig(({ mode }) => ({
   plugins: [react(), siteMeta(loadEnv(mode, process.cwd(), 'VITE_').VITE_SITE_URL)],
   server: {
