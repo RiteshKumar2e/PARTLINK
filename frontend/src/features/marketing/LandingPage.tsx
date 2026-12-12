@@ -1,10 +1,10 @@
-import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, Check } from 'lucide-react';
-import { Logo } from '../../components/brand/Logo';
 import { HeroNetwork } from '../../components/illustrations/HeroNetwork';
 import { LifecycleTrack, NetworkRings, PartDrawing } from '../../components/illustrations/Diagrams';
 import { useMe } from '../../api/auth';
+import { usePageMeta } from '../../lib/meta';
+import { MarketingFooter, MarketingHeader } from './MarketingChrome';
 
 const STEPS = [
   { n: '01', title: 'List what is on your shelves', body: 'Factories, dealers and repair shops publish spare-part stock with part numbers, specifications, condition and a stock-verification date. Manual entry or CSV / Excel import.' },
@@ -29,33 +29,11 @@ const ROLES = [
 
 export default function LandingPage() {
   const { data: me } = useMe();
-  useEffect(() => {
-    document.title = 'PARTLINK — Find the part. Keep production moving.';
-  }, []);
+  usePageMeta('PARTLINK — Find the part. Keep production moving.');
   return (
     <div className="landing">
       <a href="#content" className="skip-link">Skip to content</a>
-      <header className="mk-nav">
-        <div className="mk-container mk-nav__inner">
-          <Link to="/" aria-label="PARTLINK home"><Logo height={22} /></Link>
-          <nav className="mk-nav__links" aria-label="Site">
-            <a href="#how">How it works</a>
-            <a href="#discovery">Discovery</a>
-            <a href="#network">Network</a>
-            <a href="#workflow">Procurement</a>
-          </nav>
-          <div className="mk-nav__actions">
-            {me ? (
-              <Link to="/app" className="btn btn--primary">Open workspace</Link>
-            ) : (
-              <>
-                <Link to="/login" className="btn btn--ghost">Sign in</Link>
-                <Link to="/register" className="btn btn--primary">Join the network</Link>
-              </>
-            )}
-          </div>
-        </div>
-      </header>
+      <MarketingHeader />
 
       <main id="content">
         <section className="hero grid-bg">
@@ -215,13 +193,7 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="mk-footer">
-        <div className="mk-container mk-footer__inner">
-          <Logo height={18} />
-          <span className="text-muted text-sm">Industrial spare-parts discovery & procurement network.</span>
-          <span className="text-subtle text-xs">© {new Date().getFullYear()} PARTLINK</span>
-        </div>
-      </footer>
+      <MarketingFooter />
     </div>
   );
 }

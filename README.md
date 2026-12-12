@@ -69,6 +69,11 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 - Organization profiles, team invitations and role-based access control by organization type and member role
 - Business verification and moderation tools for platform administrators
 
+**Public site**
+- Responsive marketing site with a mobile menu, privacy policy, terms of use and a cookie notice
+- Search and social metadata: page titles and descriptions, Open Graph preview image, `robots.txt` and `sitemap.xml`
+- Accessible colour contrast (WCAG AA) and alt text throughout
+
 **Notifications and analytics**
 - In-app notifications, with email (SMTP) for urgent matches and workflow events
 - Analytics label each metric as measured or estimated and state how it was calculated
@@ -134,7 +139,7 @@ cp backend/.env.example backend/.env
 cp frontend/.env.example frontend/.env
 ```
 
-Set `TURSO_DATABASE_URL`, `TURSO_AUTH_TOKEN` and `SEED_DEMO_PASSWORD` in `backend/.env`. See [Configuration](#configuration) for every option.
+Set `TURSO_DATABASE_URL` and `TURSO_AUTH_TOKEN` in `backend/.env`. See [Configuration](#configuration) for every option.
 
 ### 3. Install, migrate and seed
 
@@ -162,12 +167,12 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | --- | :---: | --- |
 | `TURSO_DATABASE_URL` | ✓ | Hosted Turso URL (`libsql://…`) |
 | `TURSO_AUTH_TOKEN` | ✓ | Turso auth token |
-| `SEED_DEMO_PASSWORD` | Seed only | Password for every demo account (10+ characters, letters and numbers) |
 | `PORT` |  | API port. Default `4000` |
 | `CORS_ORIGINS` |  | Allowed frontend origins, comma-separated |
 | `APP_URL` |  | Public frontend URL, used in email links |
 | `SESSION_TTL_DAYS` |  | Session lifetime in days. Default `14` |
 | `COOKIE_SECURE` |  | Set to `true` when served over HTTPS |
+| `ENFORCE_HTTPS` |  | Production redirects or refuses plain-HTTP requests; set `false` only to try a production build locally |
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` |  | Image storage directory and upload size limit |
 | `STOCK_STALE_DAYS` |  | Days after which a listing's stock counts as unconfirmed. Default `14` |
 | `DOWNTIME_BASELINE_HOURS` |  | Assumed conventional sourcing time for the *estimated* downtime-avoided metric |
@@ -182,6 +187,9 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | `VITE_API_URL` | API origin. Leave empty in development: Vite forwards `/api` and `/uploads` to port 4000 |
 | `VITE_MAP_TILE_URL` | Map tile server URL. Default: OpenStreetMap |
 | `VITE_MAP_ATTRIBUTION` | Attribution text for the tile provider |
+| `VITE_SITE_URL` | Public origin (e.g. `https://partlink.example`). Enables `sitemap.xml`, the canonical URL and absolute social-preview links at build time |
+| `VITE_CONTACT_EMAIL` | Public contact address shown in the footer and legal pages |
+| `VITE_PLAUSIBLE_DOMAIN`, `VITE_PLAUSIBLE_SRC` | Optional privacy-friendly analytics, loaded only after the visitor consents |
 
 ## Scripts
 
@@ -200,7 +208,7 @@ cd frontend && npm run dev      # App on http://localhost:5173
 
 ## Demo accounts
 
-`npm run db:seed` creates demo organizations around Pune, all clearly labelled "Demo ·". It refuses to run when `NODE_ENV=production`. Every account below signs in with the password set in `SEED_DEMO_PASSWORD`.
+`npm run db:seed` creates demo organizations around Pune, all clearly labelled "Demo ·". It refuses to run when `NODE_ENV=production`. Each seed run generates a random password for the demo accounts and prints it once in the terminal; it is never stored in code or configuration.
 
 | Email | Organization type |
 | --- | --- |
@@ -250,7 +258,8 @@ The session cookie is `SameSite=Lax`, so the frontend and API must share a regis
 
 - Passwords are hashed with bcrypt. Sessions are random tokens, stored only as SHA-256 hashes, and sent in an `httpOnly` cookie
 - Requests that change data must carry a custom client header, which blocks cross-site request forgery (CSRF); CORS accepts only listed origins
-- Rate limits apply to authentication, the general API and uploads
+- Rate limits apply to authentication, the general API and uploads; public sign-up and password-reset forms also use a honeypot field against bots
+- HTTPS is enforced in production: plain-HTTP reads are redirected with `308`, writes are refused, and HSTS is sent
 - Security headers are set with Helmet; uploaded files are served with `nosniff`
 - All input is validated with Zod; errors are returned in one consistent format
 - Access is enforced on the server by organization type, member role, verified email and suspension status

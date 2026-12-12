@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import { HoneypotField } from '../../components/ui/HoneypotField';
 import { Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { forgotPassword } from '../../api/auth';
@@ -8,6 +9,7 @@ import { AuthLayout } from './AuthLayout';
 
 export default function ForgotPasswordPage() {
   const [email, setEmail] = useState('');
+  const trap = useRef<HTMLInputElement>(null);
   const m = useMutation({
     mutationFn: forgotPassword,
     onSuccess: (r) => r.devResetUrl && console.info('[dev] reset link:', r.devResetUrl),
@@ -17,7 +19,8 @@ export default function ForgotPasswordPage() {
       {m.isSuccess ? (
         <Alert tone="success" title="Check your email">If an account exists for {email}, a reset link valid for one hour has been sent.</Alert>
       ) : (
-        <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate(email); }}>
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); m.mutate({ email, company_url: trap.current?.value }); }}>
+          <HoneypotField ref={trap} />
           {m.error && <div className="form-error-banner" role="alert">{m.error.message}</div>}
           <Field label="Work email" required>
             <input className="input" type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" autoFocus />

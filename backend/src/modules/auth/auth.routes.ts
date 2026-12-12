@@ -11,6 +11,7 @@ import { badRequest } from '../../lib/errors.js';
 import { changePasswordSchema, emailSchema, loginSchema, registerSchema, resetSchema, tokenSchema } from './auth.schemas.js';
 import * as svc from './auth.service.js';
 import { z } from 'zod';
+import { honeypot } from '../../middleware/honeypot.js';
 
 export const authRouter = Router();
 
@@ -24,7 +25,7 @@ function setSessionCookie(res: Response, token: string, expiresAt: Date): void {
   });
 }
 
-authRouter.post('/register', authLimiter, async (req, res) => {
+authRouter.post('/register', authLimiter, honeypot(), async (req, res) => {
   const input = parse(registerSchema, req.body);
   const { userId, devVerificationUrl } = await svc.register(input);
   const session = await svc.createSession(userId, { ua: req.get('user-agent'), ip: req.ip });
@@ -75,7 +76,7 @@ authRouter.post('/resend-verification', authLimiter, requireAuth, async (req, re
   ok(res, { sent: true, devVerificationUrl });
 });
 
-authRouter.post('/forgot-password', authLimiter, async (req, res) => {
+authRouter.post('/forgot-password', authLimiter, honeypot((res) => ok(res, { sent: true })), async (req, res) => {
   const { email } = parse(z.object({ email: emailSchema }), req.body);
   const user = await db.query.users.findFirst({ where: eq(users.email, email) });
   // Always respond identically so the endpoint cannot be used to enumerate accounts.

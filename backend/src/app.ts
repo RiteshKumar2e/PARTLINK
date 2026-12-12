@@ -3,7 +3,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { pinoHttp } from 'pino-http';
-import { env, isTest } from './config/env.js';
+import { env, isTest, enforceHttps } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { client } from './db/client.js';
 import { loadSession } from './middleware/auth.js';
@@ -21,11 +21,13 @@ import { procurementsRouter } from './modules/procurements/procurements.routes.j
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { analyticsRouter } from './modules/analytics/analytics.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
+import { requireHttps } from './middleware/https.js';
 
 export function createApp() {
   const app = express();
   app.disable('x-powered-by');
   app.set('trust proxy', 1);
+  if (enforceHttps) app.use(requireHttps);
 
   const origins = env.CORS_ORIGINS.split(',').map((o) => o.trim()).filter(Boolean);
   app.use(

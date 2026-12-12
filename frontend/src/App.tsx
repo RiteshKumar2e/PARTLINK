@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { CookieNotice } from './components/ui/CookieNotice';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { LoadingBlock } from './components/ui/States';
 import { RequireAuth, RequirePermission, RedirectIfAuthed } from './features/app/guards';
@@ -22,6 +23,8 @@ const NewRequestPage = lazy(() => import('./features/requests/NewRequestPage'));
 const RequestDetailPage = lazy(() => import('./features/requests/RequestDetailPage'));
 const QuotationsPage = lazy(() => import('./features/quotations/QuotationsPage'));
 const SuppliersPage = lazy(() => import('./features/suppliers/SuppliersPage'));
+const PrivacyPage = lazy(() => import('./features/legal/PrivacyPage'));
+const TermsPage = lazy(() => import('./features/legal/TermsPage'));
 const OrganizationPage = lazy(() => import('./features/suppliers/OrganizationPage'));
 const TransactionsPage = lazy(() => import('./features/transactions/TransactionsPage'));
 const TransactionDetailPage = lazy(() => import('./features/transactions/TransactionDetailPage'));
@@ -32,9 +35,12 @@ const AdminPage = lazy(() => import('./features/admin/AdminPage'));
 
 export function App() {
   return (
+    <>
     <Suspense fallback={<LoadingBlock />}>
       <Routes>
         <Route path="/" element={<LandingPage />} />
+        <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/terms" element={<TermsPage />} />
         <Route element={<RedirectIfAuthed />}>
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
@@ -85,5 +91,7 @@ export function App() {
         <Route path="*" element={<NotFoundPage standalone />} />
       </Routes>
     </Suspense>
+    <CookieNotice />
+    </>
   );
 }

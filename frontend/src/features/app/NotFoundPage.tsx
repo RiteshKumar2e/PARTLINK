@@ -1,7 +1,9 @@
 import { Link } from 'react-router-dom';
 import { Logo } from '../../components/brand/Logo';
+import { usePageMeta } from '../../lib/meta';
 
 export function NotFoundPage({ standalone }: { standalone?: boolean }) {
+  usePageMeta('Page not found · PARTLINK', 'The page you are looking for does not exist or has moved.');
   const body = (
     <div className="empty-state" style={{ maxWidth: 520, margin: '4rem auto' }}>
       <span className="code">404</span>

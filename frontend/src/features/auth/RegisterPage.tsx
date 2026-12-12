@@ -1,5 +1,6 @@
 import { PasswordInput } from '../../components/ui/PasswordInput';
-import { useState } from 'react';
+import { useState, useRef } from 'react';
+import { HoneypotField } from '../../components/ui/HoneypotField';
 import { Link, useNavigate } from 'react-router-dom';
 import { Factory, Truck, Wrench } from 'lucide-react';
 import { useRegister, type RegisterInput } from '../../api/auth';
@@ -57,11 +58,12 @@ export default function RegisterPage() {
     return Object.keys(e).length === 0;
   };
 
+  const trap = useRef<HTMLInputElement>(null);
   const submit = () => {
     if (!validateStep(3) || !f.location) return;
     const { location, ...rest } = f;
     register.mutate(
-      { ...rest, latitude: location.lat, longitude: location.lng },
+      { ...rest, latitude: location.lat, longitude: location.lng, company_url: trap.current?.value },
       {
         onSuccess: (me) => {
           if (me.devVerificationUrl) console.info('[dev] verification link:', me.devVerificationUrl);
@@ -100,6 +102,7 @@ export default function RegisterPage() {
           } else submit();
         }}
       >
+        <HoneypotField ref={trap} />
         {register.error && !(register.error instanceof ApiError && register.error.code === 'VALIDATION_FAILED') && (
           <div className="form-error-banner" role="alert">{register.error.message}</div>
         )}

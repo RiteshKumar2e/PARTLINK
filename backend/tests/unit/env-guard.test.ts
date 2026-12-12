@@ -11,7 +11,8 @@ function loadEnv(vars: Record<string, string>) {
   return { code: r.status, out: `${r.stdout}${r.stderr}` };
 }
 
-describe('Turso-only database configuration', () => {
+// Each case boots a fresh Node process; allow for slow machines instead of failing on the 5 s default.
+describe('Turso-only database configuration', { timeout: 30_000 }, () => {
   it('refuses to start without Turso credentials', () => {
     const r = loadEnv({});
     expect(r.code).toBe(1);

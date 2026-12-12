@@ -33,6 +33,7 @@ const schema = z.object({
     .trim()
     .refine((v) => v !== 'your-turso-auth-token', 'TURSO_AUTH_TOKEN is still the placeholder. Create one with "turso db tokens create partlink" and paste it into backend/.env.')
     .refine((v) => v.length >= 20, 'TURSO_AUTH_TOKEN looks invalid.'),
+  ENFORCE_HTTPS: z.enum(['true', 'false']).optional(),
   CORS_ORIGINS: z.string().default('http://localhost:5173'),
   APP_URL: z.string().url().default('http://localhost:5173'),
   SESSION_TTL_DAYS: z.coerce.number().int().positive().default(14),
@@ -62,3 +63,5 @@ export const env = parsed.data;
 export type Env = typeof env;
 export const isProd = env.NODE_ENV === 'production';
 export const isTest = env.NODE_ENV === 'test';
+/** HTTPS is required in production unless explicitly disabled (e.g. to try a production build locally). */
+export const enforceHttps = isProd && env.ENFORCE_HTTPS !== 'false';

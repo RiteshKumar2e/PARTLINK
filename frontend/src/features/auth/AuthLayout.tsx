@@ -4,7 +4,7 @@ import { Logo } from '../../components/brand/Logo';
 
 export function AuthLayout({ title, subtitle, children, wide, footer }: { title: string; subtitle?: React.ReactNode; children: React.ReactNode; wide?: boolean; footer?: React.ReactNode }) {
   useEffect(() => {
-    document.title = `${title} · PARTLINK`;
+    document.title = /PARTLINK/.test(title) ? title : `${title} · PARTLINK`;
   }, [title]);
   return (
     <div className="auth grid-bg">

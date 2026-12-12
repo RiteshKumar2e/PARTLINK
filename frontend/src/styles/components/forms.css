@@ -162,3 +162,6 @@
 .password-input__toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
 .password-input__toggle svg { width: 18px; height: 18px; }
 .password-input > .input::-ms-reveal { display: none; }
+
+/* Spam honeypot: kept out of view and out of the accessibility tree */
+.hp-field { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }

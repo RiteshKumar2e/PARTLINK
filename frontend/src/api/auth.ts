@@ -39,6 +39,8 @@ export function useLogin() {
 }
 
 export interface RegisterInput {
+  /** Honeypot (spam protection); empty for real users. */
+  company_url?: string;
   organizationName: string;
   organizationType: 'factory' | 'supplier' | 'repair_shop';
   fullName: string;
@@ -83,7 +85,8 @@ export function useLogout() {
 
 export const verifyEmail = (token: string) => api<void>('/auth/verify-email', { body: { token } });
 export const resendVerification = () => api<{ sent: boolean; devVerificationUrl?: string }>('/auth/resend-verification', { method: 'POST' });
-export const forgotPassword = (email: string) => api<{ sent: boolean; devResetUrl?: string }>('/auth/forgot-password', { body: { email } });
+export const forgotPassword = ({ email, company_url }: { email: string; company_url?: string }) =>
+  api<{ sent: boolean; devResetUrl?: string }>('/auth/forgot-password', { body: { email, company_url } });
 export const resetPassword = (token: string, password: string) => api<void>('/auth/reset-password', { body: { token, password } });
 export const changePassword = (currentPassword: string, newPassword: string) =>
   api<void>('/auth/change-password', { body: { currentPassword, newPassword } });
