@@ -15,6 +15,7 @@
 @import './components/map.css';
 @import './pages/landing.css';
 @import './pages/legal.css';
+@import './pages/part-scan.css';
 @import './pages/auth.css';
 @import './pages/dashboard.css';
 @import './pages/find-parts.css';

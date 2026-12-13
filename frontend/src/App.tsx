@@ -24,6 +24,7 @@ const RequestDetailPage = lazy(() => import('./features/requests/RequestDetailPa
 const QuotationsPage = lazy(() => import('./features/quotations/QuotationsPage'));
 const SuppliersPage = lazy(() => import('./features/suppliers/SuppliersPage'));
 const PrivacyPage = lazy(() => import('./features/legal/PrivacyPage'));
+const PartScanPage = lazy(() => import('./features/parts/PartScanPage'));
 const TermsPage = lazy(() => import('./features/legal/TermsPage'));
 const OrganizationPage = lazy(() => import('./features/suppliers/OrganizationPage'));
 const TransactionsPage = lazy(() => import('./features/transactions/TransactionsPage'));
@@ -40,6 +41,7 @@ export function App() {
       <Routes>
         <Route path="/" element={<LandingPage />} />
         <Route path="/privacy" element={<PrivacyPage />} />
+        <Route path="/p/:code" element={<PartScanPage />} />
         <Route path="/terms" element={<TermsPage />} />
         <Route element={<RedirectIfAuthed />}>
           <Route path="/login" element={<LoginPage />} />

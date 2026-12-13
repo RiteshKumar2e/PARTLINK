@@ -1,0 +1,102 @@
+/* Part page opened from a QR label (/p/:code), and the QR label block on the inventory form. */
+.scan-page { padding-block: var(--s-8) var(--s-12); }
+
+.scan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: var(--s-6) var(--s-8);
+  align-items: start;
+}
+.scan__media { display: flex; flex-direction: column; gap: var(--s-3); }
+.scan__photo {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: contain;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+.scan__photo--empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--s-2);
+  color: var(--subtle);
+}
+.scan__photo--empty svg { width: 32px; height: 32px; }
+.scan__thumbs { display: flex; flex-wrap: wrap; gap: var(--s-2); }
+.scan__thumbs button {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: #fff;
+  overflow: hidden;
+  cursor: pointer;
+}
+.scan__thumbs button[aria-pressed='true'] { border-color: var(--ink); box-shadow: 0 0 0 1px var(--ink); }
+.scan__thumbs img { width: 100%; height: 100%; object-fit: cover; }
+
+.scan__info { display: flex; flex-direction: column; gap: var(--s-3); min-width: 0; }
+.scan__title { font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.02em; line-height: 1.2; }
+.scan__pn { display: flex; flex-wrap: wrap; gap: var(--s-3); color: var(--muted); }
+.scan__facts { display: grid; gap: 0; margin-top: var(--s-2); border-top: 1px solid var(--border); }
+.scan__facts > div {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  gap: var(--s-3);
+  padding-block: var(--s-3);
+  border-bottom: 1px solid var(--border);
+}
+.scan__facts dt { color: var(--muted); font-size: var(--text-sm); }
+.scan__facts dd { margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.scan__actions { display: flex; flex-wrap: wrap; gap: var(--s-2); margin-top: var(--s-2); }
+
+.scan__section { grid-column: 1 / -1; border-top: 1px solid var(--border); padding-top: var(--s-5); }
+.scan__section h2 { font-size: var(--text-lg); font-weight: 600; margin-bottom: var(--s-3); }
+.scan__section p { color: var(--ink-2); max-width: 760px; white-space: pre-line; }
+.scan__specs { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--s-2) var(--s-6); }
+.scan__specs > div { display: flex; justify-content: space-between; gap: var(--s-3); padding-block: var(--s-2); border-bottom: 1px dashed var(--border); }
+.scan__specs dt { color: var(--muted); }
+.scan__specs dd { margin: 0; font-weight: 500; text-align: right; }
+.scan__supplier-name { display: flex; align-items: center; gap: var(--s-2); font-weight: 600; }
+.inline-icon { width: 14px; height: 14px; vertical-align: -2px; }
+
+.scan-empty {
+  max-width: 460px;
+  margin: var(--s-12) auto;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s-3);
+}
+.scan-empty svg { width: 40px; height: 40px; color: var(--subtle); }
+.scan-empty h1 { font-size: var(--text-xl); font-weight: 600; }
+
+@media (max-width: 760px) {
+  .scan { grid-template-columns: 1fr; }
+  .scan-page { padding-block: var(--s-5) var(--s-8); }
+  .scan__facts > div { grid-template-columns: 8rem minmax(0, 1fr); }
+  .scan__actions .btn { flex: 1 1 auto; justify-content: center; }
+}
+
+/* QR label block on the inventory form */
+.part-label {
+  display: flex;
+  gap: var(--s-5);
+  align-items: center;
+  padding: var(--s-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: #fff;
+}
+.part-label__qr { width: 132px; height: 132px; flex: none; }
+.part-label__body { display: flex; flex-direction: column; gap: var(--s-2); min-width: 0; }
+.part-label__code { font-family: var(--font-mono, monospace); font-size: var(--text-lg); font-weight: 600; letter-spacing: 0.04em; }
+@media (max-width: 560px) {
+  .part-label { flex-direction: column; align-items: flex-start; }
+  .part-label__qr { width: 160px; height: 160px; }
+}
