@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ImagePlus, RefreshCw, Trash2, X } from 'lucide-react';
-import { useArchiveItem, useDeleteImage, useInventoryItem, useSaveItem, useUploadImage, useVerifyStock, type ItemInput } from '../../api/inventory';
+import { uploadItemImage, useArchiveItem, useDeleteImage, useInventoryItem, useSaveItem, useUploadImage, useVerifyStock, type ItemInput } from '../../api/inventory';
+import { PartLabel } from '../../components/inventory/PartLabel';
+import { preparePhoto } from '../../lib/images';
 import { ApiError, uploadUrl } from '../../api/client';
 import type { InventoryItem } from '../../api/types';
 import { PageHeader } from '../../components/ui/PageHeader';
@@ -66,6 +68,9 @@ function ItemForm({ item }: { item?: InventoryItem }) {
   const [specs, setSpecs] = useState<SpecRow[]>(item ? item.specs.map((s) => ({ label: s.label, value: s.value, unit: s.unit ?? '' })) : []);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [confirmArchive, setConfirmArchive] = useState(false);
+  /** Photos chosen while adding a new part; uploaded right after it is created. */
+  const [pending, setPending] = useState<File[]>([]);
+  const [uploading, setUploading] = useState(false);
   const save = useSaveItem(item?.id);
   const archive = useArchiveItem();
   const verify = useVerifyStock();
@@ -88,9 +93,16 @@ function ItemForm({ item }: { item?: InventoryItem }) {
       specs: specRowsToPayload(specs), confirmStock: f.confirmStock, markUnavailable: f.markUnavailable,
     };
     save.mutate(body, {
-      onSuccess: (saved) => {
-        toast.success(item ? 'Listing updated.' : 'Part listed.');
-        nav(item ? `/app/inventory/${saved.id}` : `/app/inventory/${saved.id}`, { replace: true });
+      onSuccess: async (saved) => {
+        if (!item && pending.length) {
+          setUploading(true);
+          let failed = 0;
+          for (const file of pending) await uploadItemImage(saved.id, file).catch(() => (failed += 1));
+          setUploading(false);
+          if (failed) toast.error(`${failed} photo${failed > 1 ? 's' : ''} could not be uploaded. Add them again on the part's page.`);
+        }
+        toast.success(item ? 'Listing updated.' : 'Part listed. Its QR label is ready below.');
+        nav(`/app/inventory/${saved.id}`, { replace: true });
       },
       onError: (err) => {
         if (err instanceof ApiError) setErrors(err.fieldErrors());
@@ -188,14 +200,24 @@ function ItemForm({ item }: { item?: InventoryItem }) {
               <button type="button" aria-pressed={f.visibility === 'private'} onClick={() => set('visibility', 'private')}>Private</button>
             </div>
           </section>
-          {item && <ImagesSection item={item} />}
+          {item ? <ImagesSection item={item} /> : <PendingPhotos files={pending} onChange={setPending} />}
+          {item?.code && (
+            <section className="form-section">
+              <div className="form-section__intro">
+                <h2>QR label</h2>
+                <p>Stick it on the part or its shelf. Anyone who scans it sees the part&rsquo;s details; price and stock are shown to signed-in members only.</p>
+              </div>
+              <PartLabel part={{ code: item.code, name: item.name, manufacturer: item.manufacturer, partNumber: item.partNumber }} />
+            </section>
+          )}
           <div className="form-actions">
             <button type="button" className="btn" onClick={() => nav('/app/inventory')}>Cancel</button>
-            <button type="submit" className="btn btn--primary" disabled={save.isPending}>
-              {save.isPending && <span className="spinner" aria-hidden />} {item ? 'Save changes' : 'Add to inventory'}
+            <button type="submit" className="btn btn--primary" disabled={save.isPending || uploading}>
+              {(save.isPending || uploading) && <span className="spinner" aria-hidden />}{' '}
+              {uploading ? 'Uploading photos…' : item ? 'Save changes' : 'Add to inventory'}
             </button>
           </div>
-          {!item && <p className="text-xs text-muted" style={{ marginTop: 8, textAlign: 'right' }}>You can add photos after saving.</p>}
+          {!item && <p className="text-xs text-muted" style={{ marginTop: 8, textAlign: 'right' }}>A QR label is created for the part as soon as you add it.</p>}
         </div>
       </form>
       {item && (

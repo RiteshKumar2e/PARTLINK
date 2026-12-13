@@ -80,6 +80,13 @@ export function useArchiveItem() {
   return useMutation({ mutationFn: (id: string) => api<void>(`/inventory/${id}`, { method: 'DELETE' }), onSuccess: invalidate });
 }
 
+/** Uploads one photo to an item (used right after creating a part, before its page exists). */
+export const uploadItemImage = (id: string, file: File) => {
+  const form = new FormData();
+  form.append('image', file);
+  return api<InventoryItem>(`/inventory/${id}/images`, { method: 'POST', form });
+};
+
 export function useUploadImage(id: string) {
   const invalidate = useInvalidate();
   return useMutation({

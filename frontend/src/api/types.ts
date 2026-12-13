@@ -79,6 +79,8 @@ export interface InventoryItem {
   updatedAt: string;
   specs: Spec[];
   images: { id: string; url: string }[];
+  /** QR label code, e.g. PL-3FA92C1B. */
+  code: string | null;
   isOwn?: boolean;
   supplier?: OrgSummary & { phone: string | null; contactEmail: string | null };
 }
