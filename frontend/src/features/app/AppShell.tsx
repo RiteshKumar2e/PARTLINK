@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
 import {
   Activity,
   BarChart3,
@@ -9,6 +9,7 @@ import {
   ClipboardList,
   FileText,
   LayoutGrid,
+  Lock,
   LogOut,
   Map as MapIcon,
   Menu,
@@ -27,6 +28,10 @@ import { VerifiedMark } from '../../components/ui/Badges';
 import { useToast } from '../../components/ui/Toast';
 import { ORG_TYPE_LABEL } from '../../lib/labels';
 import { initials } from '../../lib/format';
+import { isLocked, isOpenWhileLocked } from '../../lib/access';
+
+const COLLAPSED_KEY = 'pl_nav_collapsed';
+const isDrawerLayout = () => window.matchMedia('(max-width: 1024px)').matches;
 
 interface NavItem {
   to: string;
@@ -74,6 +79,8 @@ function navFor(me: Me): { label: string; items: NavItem[] }[] {
 export function AppShell() {
   const { data: me } = useMe();
   const [open, setOpen] = useState(false);
+  // Desktop: the menu button hides and shows the sidebar; the choice is remembered.
+  const [collapsed, setCollapsed] = useState(() => localStorage.getItem(COLLAPSED_KEY) === '1');
   const loc = useLocation();
   const nav = useNavigate();
   const logout = useLogout();
@@ -90,6 +97,15 @@ export function AppShell() {
 
   if (!me) return null;
   const unread = notes?.unreadCount ?? 0;
+  const locked = isLocked(me);
+
+  const toggleNav = () => {
+    if (isDrawerLayout()) return setOpen(true);
+    setCollapsed((c) => {
+      localStorage.setItem(COLLAPSED_KEY, c ? '0' : '1');
+      return !c;
+    });
+  };
 
   const resend = async () => {
     try {
@@ -102,7 +118,7 @@ export function AppShell() {
   };
 
   return (
-    <div className={`shell${open ? ' nav-open' : ''}`}>
+    <div className={`shell${open ? ' nav-open' : ''}${collapsed ? ' nav-collapsed' : ''}`}>
       <a href="#main" className="skip-link">Skip to content</a>
       <aside className="sidebar" aria-label="Primary">
         <Link to="/app" className="sidebar__brand" aria-label="PARTLINK overview">
@@ -124,13 +140,21 @@ export function AppShell() {
           {navFor(me).map((g) => (
             <div className="nav-group" key={g.label}>
               <div className="nav-group__label">{g.label}</div>
-              {g.items.map((item) => (
+              {g.items.map((item) =>
+                locked && !isOpenWhileLocked(item.to) ? (
+                  <span key={item.to} className="nav-link nav-link--locked" aria-disabled="true" title="Opens once your account is verified">
+                    <item.icon aria-hidden />
+                    {item.label}
+                    <Lock aria-hidden className="nav-link__lock" />
+                  </span>
+                ) : (
                 <NavLink key={item.to} to={item.to} end={item.end} className="nav-link">
                   <item.icon aria-hidden />
                   {item.label}
                   {item.to === '/app/notifications' && unread > 0 && <span className="count-pill">{unread > 99 ? '99+' : unread}</span>}
                 </NavLink>
-              ))}
+                ),
+              )}
             </div>
           ))}
         </nav>
@@ -160,10 +184,10 @@ export function AppShell() {
       <div className="scrim" onClick={() => setOpen(false)} aria-hidden />
       <div className="main">
         <header className="topbar">
-          <button type="button" className="btn btn--ghost btn--icon topbar__menu" aria-label="Open navigation" aria-expanded={open} onClick={() => setOpen(true)}>
+          <button type="button" className="btn btn--ghost btn--icon topbar__menu" aria-label={collapsed ? 'Show navigation' : 'Toggle navigation'} aria-expanded={open || !collapsed} onClick={toggleNav}>
             <Menu />
           </button>
-          {me.permissions.includes('parts.search') && (
+          {me.permissions.includes('parts.search') && !locked && (
             <form
               className="topbar__search input-group"
               role="search"
@@ -184,14 +208,28 @@ export function AppShell() {
             </Link>
           </div>
         </header>
-        {!me.user.emailVerified && (
+        {!me.user.emailVerified ? (
           <div className="verify-banner" role="status">
-            <span>Verify your email address to create requests and submit quotations.</span>
+            <span>Verify your email address to start using PARTLINK. We sent a link to {me.user.email}.</span>
             <button type="button" className="link-btn" onClick={resend}>Resend verification email</button>
           </div>
+        ) : (
+          locked && (
+            <div className={`verify-banner${me.organization.verificationStatus === 'rejected' ? ' verify-banner--red' : ''}`} role="status">
+              {me.organization.verificationStatus === 'rejected' ? (
+                <span>
+                  PARTLINK could not verify {me.organization.name}
+                  {me.organization.verificationNote ? `: ${me.organization.verificationNote}` : '.'} Update your business details in{' '}
+                  <Link to="/app/settings">Settings</Link> and contact support.
+                </span>
+              ) : (
+                <span>PARTLINK is reviewing {me.organization.name}. Everything else opens once your business is verified; we will notify you.</span>
+              )}
+            </div>
+          )
         )}
         <main id="main" className="content" tabIndex={-1}>
-          <Outlet />
+          {locked && !isOpenWhileLocked(loc.pathname) ? <Navigate to="/app" replace /> : <Outlet />}
         </main>
       </div>
     </div>
