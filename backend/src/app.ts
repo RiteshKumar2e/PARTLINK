@@ -8,6 +8,7 @@ import { logger } from './lib/logger.js';
 import { eq } from 'drizzle-orm';
 import { client, db } from './db/client.js';
 import { inventoryImages } from './db/schema.js';
+import { emailHealth } from './modules/notifications/channels.js';
 import { loadSession, requireVerifiedAccess } from './middleware/auth.js';
 import { CLIENT_HEADER, requireClientHeader } from './middleware/csrf.js';
 import { apiLimiter } from './middleware/rateLimit.js';
@@ -73,7 +74,7 @@ export function createApp() {
   app.get('/api/health', async (_req, res) => {
     try {
       await client.execute('select 1');
-      res.json({ status: 'ok', database: 'ok', time: new Date().toISOString() });
+      res.json({ status: 'ok', database: 'ok', email: emailHealth, time: new Date().toISOString() });
     } catch {
       res.status(503).json({ status: 'degraded', database: 'unreachable' });
     }

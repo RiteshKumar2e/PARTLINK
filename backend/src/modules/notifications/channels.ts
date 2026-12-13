@@ -18,6 +18,26 @@ export interface NotificationChannel {
   send(message: OutboundMessage): Promise<void>;
 }
 
+/** Values pasted into a hosting dashboard sometimes keep the quotes from a .env file; drop them. */
+const clean = (v: string | undefined): string | undefined => {
+  const t = v?.trim().replace(/^(['"])(.*)\1$/, '$2').trim();
+  return t ? t : undefined;
+};
+
+const smtpUser = clean(env.SMTP_USER);
+const smtp = {
+  user: smtpUser,
+  pass: clean(env.SMTP_PASS) ?? clean(env.SMTP_PASSWORD),
+  // Gmail is what PARTLINK uses; its host can be inferred from the address.
+  host: clean(env.SMTP_HOST) ?? (smtpUser && /@(gmail|googlemail)\.com$/i.test(smtpUser) ? 'smtp.gmail.com' : undefined),
+  port: env.SMTP_PORT,
+  // Gmail only sends as the signed-in account, so default the sender to it.
+  from: clean(env.EMAIL_FROM && !env.EMAIL_FROM.includes('partlink.local') ? env.EMAIL_FROM : undefined) ?? (smtpUser ? `PARTLINK <${smtpUser}>` : env.EMAIL_FROM),
+  get missing(): string[] {
+    return [!this.host && 'SMTP_HOST', !this.user && 'SMTP_USER', !this.pass && 'SMTP_PASS'].filter(Boolean) as string[];
+  },
+};
+
 class LogEmailChannel implements NotificationChannel {
   readonly name = 'email' as const;
   readonly enabled = true;
@@ -30,18 +50,18 @@ class LogEmailChannel implements NotificationChannel {
 class SmtpEmailChannel implements NotificationChannel {
   readonly name = 'email' as const;
   readonly enabled = true;
-  readonly status = `SMTP via ${env.SMTP_HOST ?? 'unknown host'}`;
+  readonly status = `SMTP via ${smtp.host ?? 'unknown host'}`;
   private transporter: Transporter = nodemailer.createTransport({
-    host: env.SMTP_HOST,
-    port: env.SMTP_PORT,
-    secure: env.SMTP_PORT === 465,
-    auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS ?? env.SMTP_PASSWORD } : undefined,
+    host: smtp.host,
+    port: smtp.port,
+    secure: smtp.port === 465,
+    auth: { user: smtp.user!, pass: smtp.pass! },
     connectionTimeout: 10_000,
     greetingTimeout: 10_000,
     socketTimeout: 20_000,
   });
   async send(m: OutboundMessage): Promise<void> {
-    const info = await this.transporter.sendMail({ from: env.EMAIL_FROM, to: m.to, subject: m.subject, text: m.text, html: m.html });
+    const info = await this.transporter.sendMail({ from: smtp.from, to: m.to, subject: m.subject, text: m.text, html: m.html });
     logger.info({ to: m.to, subject: m.subject, id: info.messageId }, 'Email sent');
   }
 }
@@ -62,12 +82,12 @@ class WhatsAppChannel implements NotificationChannel {
 }
 
 function buildEmail(): NotificationChannel {
-  if (env.EMAIL_DRIVER === 'smtp') {
-    if (!env.SMTP_HOST) {
-      logger.warn('EMAIL_DRIVER=smtp but SMTP_HOST is empty; falling back to log driver');
-      return new LogEmailChannel();
-    }
-    return new SmtpEmailChannel();
+  // SMTP is used whenever the credentials are present, unless EMAIL_DRIVER=log is set explicitly. A missing
+  // EMAIL_DRIVER or SMTP_HOST (easy to forget in the hosting dashboard) must not silently stop all email.
+  if (process.env.EMAIL_DRIVER?.trim() === 'log') return new LogEmailChannel();
+  if (smtp.missing.length === 0) return new SmtpEmailChannel();
+  if (env.EMAIL_DRIVER === 'smtp' || smtp.user || smtp.pass) {
+    logger.warn({ missing: smtp.missing }, 'SMTP is not fully configured; emails are only logged');
   }
   return new LogEmailChannel();
 }
@@ -116,3 +136,9 @@ export async function sendEmailNow(message: OutboundMessage): Promise<boolean> {
     return false;
   }
 }
+
+/** Non-secret email setup summary for /api/health: the driver in use and the names of missing settings. */
+export const emailHealth = {
+  driver: emailIsDelivered ? 'smtp' : 'log',
+  ...(emailIsDelivered ? {} : { missing: smtp.missing }),
+};
