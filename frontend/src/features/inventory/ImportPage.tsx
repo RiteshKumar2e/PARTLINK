@@ -1,12 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { CheckCircle2, FileSpreadsheet, UploadCloud } from 'lucide-react';
-import { commitImport, importFields, parseImportFile, validateImport, type ParsedFile, type ValidationResult } from '../../api/inventory';
+import { Camera, CheckCircle2, FileSpreadsheet, UploadCloud } from 'lucide-react';
+import { commitImport, importFields, parseImportFile, scanRegisterPhotos, validateImport, type ParsedFile, type ValidationResult } from '../../api/inventory';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { Alert, ErrorState, LoadingBlock } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
 import { CONDITION_LABEL, categoryLabel } from '../../lib/labels';
+import { preparePhoto } from '../../lib/images';
+
+/** Register pages keep more detail than part photos so small handwriting stays readable. */
+const REGISTER_PHOTO_SIDE = 2000;
+const MAX_SCAN_BYTES = 4 * 1024 * 1024;
 
 type Step = 'upload' | 'map' | 'validate' | 'done';
 const STEPS: { key: Step; label: string }[] = [
@@ -28,6 +33,7 @@ export default function ImportPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [drag, setDrag] = useState(false);
+  const [scanning, setScanning] = useState(false);
   const toast = useToast();
   const qc = useQueryClient();
 
@@ -48,6 +54,27 @@ export default function ImportPage() {
       setError((e as Error).message);
     } finally {
       setBusy(false);
+    }
+  };
+
+  const onPhotos = async (list: FileList | null) => {
+    const picked = Array.from(list ?? []);
+    if (picked.length === 0) return;
+    const maxPages = fields.data?.maxScanPages ?? 5;
+    if (picked.length > maxPages) return setError(`Scan up to ${maxPages} pages at a time.`);
+    setScanning(true);
+    setError(null);
+    try {
+      const photos = await Promise.all(picked.map((f) => preparePhoto(f, REGISTER_PHOTO_SIDE)));
+      if (photos.reduce((n, p) => n + p.size, 0) > MAX_SCAN_BYTES) throw new Error('These photos are too large together. Scan fewer pages at a time.');
+      const parsed = await scanRegisterPhotos(photos);
+      setFile(parsed);
+      setMapping(parsed.suggestedMapping);
+      setStep('map');
+    } catch (e) {
+      setError((e as Error).message);
+    } finally {
+      setScanning(false);
     }
   };
 
@@ -87,7 +114,7 @@ export default function ImportPage() {
 
   return (
     <>
-      <PageHeader crumbs={[{ label: 'Inventory', to: '/app/inventory' }, { label: 'Import' }]} title="Import inventory" subtitle="Upload a CSV or Excel sheet, map its columns to PARTLINK fields, review validation errors, then import the valid rows." />
+      <PageHeader crumbs={[{ label: 'Inventory', to: '/app/inventory' }, { label: 'Import' }]} title="Import inventory" subtitle="Upload a CSV or Excel sheet (or a photo of your paper stock register), map its columns to PARTLINK fields, review validation errors, then import the valid rows." />
       <ol className="import-steps" aria-label="Import progress">
         {STEPS.map((s, i) => (
           <li key={s.key} className={i < stepIdx ? 'is-done' : i === stepIdx ? 'is-current' : ''} aria-current={i === stepIdx ? 'step' : undefined}>
@@ -100,6 +127,7 @@ export default function ImportPage() {
       {step === 'upload' && (
         <div className="panel">
           <div className="panel__body stack">
+            <div className="import-sources">
             <label
               className={`dropzone${drag ? ' is-drag' : ''}`}
               onDragOver={(e) => { e.preventDefault(); setDrag(true); }}
@@ -113,8 +141,21 @@ export default function ImportPage() {
                   <span className="text-sm text-muted">First row must contain column headers. Up to {fields.data?.maxRows ?? 2000} rows, 5 MB.</span>
                 </>
               )}
-              <input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => void onFile(e.target.files?.[0])} className="visually-hidden" />
+              <input type="file" accept=".csv,.xlsx,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" onChange={(e) => void onFile(e.target.files?.[0])} className="visually-hidden" disabled={busy || scanning} />
             </label>
+            {fields.data?.scanEnabled && (
+              <label className="dropzone dropzone--scan">
+                {scanning ? <LoadingBlock label="Reading the register… this can take up to a minute" /> : (
+                  <>
+                    <Camera aria-hidden />
+                    <strong>Stock kept in a paper register? Take a photo</strong>
+                    <span className="text-sm text-muted">Handwritten or printed. Up to {fields.data.maxScanPages} pages at once. Hold the camera straight over a flat, well-lit page.</span>
+                  </>
+                )}
+                <input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple onChange={(e) => { void onPhotos(e.target.files); e.target.value = ''; }} className="visually-hidden" disabled={busy || scanning} />
+              </label>
+            )}
+            </div>
             <div className="import-help">
               <h3>Expected columns</h3>
               {fields.isLoading ? <LoadingBlock /> : fields.error ? <ErrorState error={fields.error} /> : (
@@ -134,6 +175,7 @@ export default function ImportPage() {
             <h2 className="panel__title cluster"><FileSpreadsheet size={16} aria-hidden /> {file.fileName} <span className="text-muted text-sm">· {file.rows.length} rows</span></h2>
           </div>
           <div className="panel__body stack">
+            {file.unclearRows && <ScanNotice file={file} />}
             <div className="table-wrap">
               <table className="table table--compact">
                 <thead><tr><th>PARTLINK field</th><th>Column in your file</th><th>Sample value</th></tr></thead>
@@ -178,6 +220,7 @@ export default function ImportPage() {
             <div className="metric"><div className="metric__label">Ready to import</div><div className="metric__value" style={{ color: 'var(--green-700)' }}>{validation.validRows}</div></div>
             <div className="metric"><div className="metric__label">Rows with errors</div><div className="metric__value" style={{ color: validation.invalidRows ? 'var(--red-700)' : undefined }}>{validation.invalidRows}</div></div>
           </div>
+          {file?.unclearRows && file.unclearRows.length > 0 && <ScanNotice file={file} />}
           {validation.errors.length > 0 && (
             <section className="panel">
               <div className="panel__header"><h2 className="panel__title">Error report</h2><span className="text-sm text-muted">Rows with errors are skipped. Fix them in your file and re-import later.</span></div>
@@ -242,5 +285,18 @@ export default function ImportPage() {
         </div></div>
       )}
     </>
+  );
+}
+
+/** Shown after a register photo scan: which rows the reader was unsure of, so they get checked before import. */
+function ScanNotice({ file }: { file: ParsedFile }) {
+  const unclear = file.unclearRows ?? [];
+  return (
+    <Alert tone={unclear.length ? 'warning' : 'info'} title={`Read ${file.rows.length} line${file.rows.length === 1 ? '' : 's'} from the register`}>
+      {unclear.length
+        ? `Rows ${unclear.join(', ')} were hard to read. Check their part numbers and quantities in the preview before importing.`
+        : 'Check the preview against the page before importing.'}
+      {file.notes ? ` ${file.notes}` : ''}
+    </Alert>
   );
 }

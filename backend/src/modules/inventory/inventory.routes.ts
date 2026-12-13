@@ -15,6 +15,8 @@ import { itemInputSchema, itemUpdateSchema, listQuerySchema, reportSchema, curre
 import * as svc from './inventory.service.js';
 import { IMPORT_FIELDS, MAX_IMPORT_ROWS, commitImport, parseFile, suggestMapping, validateRows } from './import.service.js';
 import { deleteImageFile, imageUpload, prepareImage, spreadsheetUpload } from './images.js';
+import { MAX_SCAN_PAGES, registerScanEnabled, scanRegister } from './register-scan.js';
+import multer from 'multer';
 
 export const inventoryRouter = Router();
 inventoryRouter.use(requireAuth);
@@ -53,7 +55,7 @@ const importBody = z.object({
 });
 
 inventoryRouter.get('/import/fields', requirePermission('inventory.manage'), (_req, res) =>
-  ok(res, { fields: IMPORT_FIELDS.map(({ synonyms: _s, ...f }) => f), maxRows: MAX_IMPORT_ROWS }),
+  ok(res, { fields: IMPORT_FIELDS.map(({ synonyms: _s, ...f }) => f), maxRows: MAX_IMPORT_ROWS, scanEnabled: registerScanEnabled(), maxScanPages: MAX_SCAN_PAGES }),
 );
 
 inventoryRouter.post(
@@ -65,6 +67,25 @@ inventoryRouter.post(
     if (!req.file) throw badRequest('Attach a .csv or .xlsx file in the "file" field.');
     const { headers, rows } = await parseFile(req.file.buffer, req.file.originalname);
     ok(res, { fileName: req.file.originalname, headers, rows, suggestedMapping: suggestMapping(headers) });
+  },
+);
+
+const registerPhotoUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 4 * 1024 * 1024, files: MAX_SCAN_PAGES },
+});
+
+/** Photos of a paper stock register → rows for the same mapping/validation flow as a spreadsheet. */
+inventoryRouter.post(
+  '/import/scan',
+  requirePermission('inventory.manage'),
+  uploadLimiter,
+  registerPhotoUpload.array('photos', MAX_SCAN_PAGES),
+  async (req, res) => {
+    const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+    const result = await scanRegister(files.map((f) => f.buffer));
+    const fileName = files.length === 1 ? 'Register photo' : `Register photos (${files.length} pages)`;
+    ok(res, { fileName, ...result });
   },
 );
 

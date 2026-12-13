@@ -18,6 +18,7 @@ export interface AdminOrg {
   verificationNote: string | null;
   registrationNumber: string | null;
   city: string | null;
+  industrialArea: string | null;
   country: string | null;
   contactEmail: string | null;
   isDemo: boolean;

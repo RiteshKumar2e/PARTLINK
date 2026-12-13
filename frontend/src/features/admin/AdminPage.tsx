@@ -167,7 +167,7 @@ function Organizations() {
                   <tr key={o.id} className={o.suspended ? 'is-muted' : ''}>
                     <td className="cell-primary">
                       <div className="cell-title">{o.name} {o.isDemo && <Badge mono>Demo</Badge>} {o.suspended && <Badge tone="red">Suspended</Badge>}</div>
-                      <div className="cell-sub">{[o.city, o.country].filter(Boolean).join(', ')} · joined {date(o.createdAt)}{o.contactEmail && ` · ${o.contactEmail}`}</div>
+                      <div className="cell-sub">{[o.industrialArea, o.city, o.country].filter(Boolean).join(', ')} · joined {date(o.createdAt)}{o.contactEmail && ` · ${o.contactEmail}`}</div>
                     </td>
                     <td data-label="Type">{ORG_TYPE_LABEL[o.type]}</td>
                     <td data-label="Registration" className="code">{o.registrationNumber ?? '—'}</td>

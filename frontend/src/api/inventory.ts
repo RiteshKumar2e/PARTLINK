@@ -119,6 +119,9 @@ export interface ParsedFile {
   headers: string[];
   rows: RawRow[];
   suggestedMapping: Record<string, string>;
+  /** Present for register photo scans: rows (numbered like the error report) the reader was unsure about. */
+  unclearRows?: number[];
+  notes?: string;
 }
 export interface RowError {
   row: number;
@@ -133,7 +136,12 @@ export interface ValidationResult {
   preview: (ItemInput & { row: number })[];
 }
 
-export const importFields = () => api<{ fields: ImportField[]; maxRows: number }>('/inventory/import/fields');
+export const importFields = () => api<{ fields: ImportField[]; maxRows: number; scanEnabled: boolean; maxScanPages: number }>('/inventory/import/fields');
+export const scanRegisterPhotos = (photos: Blob[]) => {
+  const form = new FormData();
+  photos.forEach((p, i) => form.append('photos', p, `page-${i + 1}.jpg`));
+  return api<ParsedFile>('/inventory/import/scan', { method: 'POST', form });
+};
 export const parseImportFile = (file: File) => {
   const form = new FormData();
   form.append('file', file);

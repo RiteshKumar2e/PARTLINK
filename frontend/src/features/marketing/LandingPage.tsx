@@ -3,6 +3,7 @@ import { ArrowRight, Check } from 'lucide-react';
 import { HeroNetwork } from '../../components/illustrations/HeroNetwork';
 import { LifecycleTrack, NetworkRings, PartDrawing } from '../../components/illustrations/Diagrams';
 import { useMe } from '../../api/auth';
+import { useAreas } from '../../api/areas';
 import { usePageMeta } from '../../lib/meta';
 import { MarketingFooter, MarketingHeader } from './MarketingChrome';
 
@@ -179,6 +180,8 @@ export default function LandingPage() {
           </div>
         </section>
 
+        <AreasSection />
+
         <section className="mk-cta">
           <div className="mk-container mk-cta__inner">
             <div>
@@ -195,5 +198,50 @@ export default function LandingPage() {
 
       <MarketingFooter />
     </div>
+  );
+}
+
+/**
+ * Rollout story from the brief: start with a handful of factories in one industrial area, then grow
+ * estate by estate. Shows live counts per area from the API.
+ */
+function AreasSection() {
+  const { data: areas } = useAreas();
+  return (
+    <section id="areas" className="mk-section">
+      <div className="mk-container mk-split mk-split--top">
+        <div className="mk-split__text">
+          <span className="eyebrow">Industrial areas</span>
+          <h2 className="mk-title">Starts in one industrial area. Grows estate by estate.</h2>
+          <ol className="onboard">
+            <li><span>1</span> A handful of factories in one MIDC list their spares, with the dealers and repair shops they already buy from.</li>
+            <li><span>2</span> Every business invites its neighbours with one link; they join the same area.</li>
+            <li><span>3</span> Once most parts can be found within the estate, the next area starts, already connected to the first.</li>
+          </ol>
+        </div>
+        <div className="areas-board">
+          {areas && areas.length > 0 ? (
+            <table className="areas-table">
+              <thead>
+                <tr><th>Industrial area</th><th className="num">Businesses</th><th className="num">Parts listed</th><th><span className="visually-hidden">Join</span></th></tr>
+              </thead>
+              <tbody>
+                {areas.slice(0, 8).map((a) => (
+                  <tr key={a.name}>
+                    <td>{a.name}</td>
+                    <td className="num">{a.businesses}</td>
+                    <td className="num">{a.listings}</td>
+                    <td><Link to={`/register?area=${encodeURIComponent(a.name)}`} className="link">Join</Link></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          ) : (
+            <p className="text-muted">Areas appear here as businesses join.</p>
+          )}
+          <Link to="/register" className="btn btn--lg">Bring PARTLINK to your area <ArrowRight /></Link>
+        </div>
+      </div>
+    </section>
   );
 }

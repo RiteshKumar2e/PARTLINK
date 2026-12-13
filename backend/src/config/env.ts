@@ -59,6 +59,8 @@ const schema = z.object({
   TWILIO_SMS_FROM: z.string().optional(),
   /** Shared secret for GET /api/cron/sweep (an external scheduler calls it every few minutes). */
   CRON_SECRET: z.string().optional(),
+  /** Enables reading photos of paper stock registers (POST /api/inventory/import/scan). */
+  ANTHROPIC_API_KEY: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);

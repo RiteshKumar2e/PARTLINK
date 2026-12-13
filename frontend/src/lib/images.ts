@@ -12,10 +12,10 @@ function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number):
 }
 
 /**
- * Resizes a photo to at most 1600 px on its longest side and re-encodes it (WebP, or JPEG where WebP
+ * Resizes a photo to at most `maxSide` (default 1600) px on its longest side and re-encodes it (WebP, or JPEG where WebP
  * encoding is unavailable). The original is kept when it is already small and smaller than the result.
  */
-export async function preparePhoto(file: File): Promise<File> {
+export async function preparePhoto(file: File, maxSide = MAX_SIDE): Promise<File> {
   if (!ACCEPTED.includes(file.type)) throw new Error('Use a JPEG, PNG or WebP photo.');
   if (file.size > MAX_SOURCE_BYTES) throw new Error('This photo is larger than 25 MB.');
 
@@ -25,7 +25,7 @@ export async function preparePhoto(file: File): Promise<File> {
   } catch {
     throw new Error('This image could not be read. Try another photo.');
   }
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement('canvas');
   canvas.width = Math.round(bitmap.width * scale);
   canvas.height = Math.round(bitmap.height * scale);

@@ -6,7 +6,7 @@
   "outputDirectory": "dist",
   "regions": ["bom1"],
   "functions": {
-    "api/index.js": { "maxDuration": 30 }
+    "api/index.js": { "maxDuration": 120 }
   },
   "routes": [{ "src": "/(.*)", "dest": "/api" }]
 }
