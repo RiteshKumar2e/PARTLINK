@@ -3,7 +3,7 @@ import { and, asc, count, desc, eq, gt, isNull, like, max, ne, or, sql } from 'd
 import { z } from 'zod';
 import { db } from '../../db/client.js';
 import { inventoryItems, organizations, sessions, users } from '../../db/schema.js';
-import { auth, requireAuth, requireOrgAdmin, requirePermission } from '../../middleware/auth.js';
+import { auth, requireAuth, requireOrgAdmin, requirePermission, requireVerifiedAccess } from '../../middleware/auth.js';
 import { badRequest, conflict, notFound } from '../../lib/errors.js';
 import { newId } from '../../lib/ids.js';
 import { boundingBox, distanceKm } from '../../lib/geo.js';
@@ -160,7 +160,7 @@ const networkQuery = z.object({
   verifiedOnly: z.enum(['true', 'false']).optional(),
 });
 
-organizationsRouter.get('/network', requirePermission('network.view'), async (req, res) => {
+organizationsRouter.get('/network', requirePermission('network.view'), requireVerifiedAccess, async (req, res) => {
   const q = parse(networkQuery, req.query);
   const { org } = auth(req);
   if (org.latitude == null || org.longitude == null) throw badRequest('Set your organization location in Settings to discover nearby suppliers.');
@@ -218,7 +218,7 @@ organizationsRouter.get('/network', requirePermission('network.view'), async (re
   ok(res, { origin: { ...origin, name: org.name }, radiusKm: q.radiusKm, organizations: filtered });
 });
 
-organizationsRouter.get('/:id', requirePermission('network.view'), async (req, res) => {
+organizationsRouter.get('/:id', requirePermission('network.view'), requireVerifiedAccess, async (req, res) => {
   const { org: viewer } = auth(req);
   const target = await db.query.organizations.findFirst({ where: eq(organizations.id, req.params.id) });
   if (!target || target.type === 'platform' || (target.suspendedAt && viewer.type !== 'platform')) throw notFound('Organization');

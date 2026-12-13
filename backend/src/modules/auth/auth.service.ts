@@ -259,6 +259,7 @@ export function serializeMe(user: User, org: Organization) {
       name: org.name,
       type: org.type,
       verificationStatus: org.verificationStatus,
+      verificationNote: org.verificationNote,
       city: org.city,
       country: org.country,
       latitude: org.latitude,

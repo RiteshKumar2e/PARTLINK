@@ -7,6 +7,7 @@ import { AppError, notFound } from '../../lib/errors.js';
 import { ok } from '../../lib/http.js';
 import { parse } from '../../lib/validate.js';
 import { stockConfidence } from './stock.js';
+import { isAccessLocked } from '../../middleware/auth.js';
 
 /**
  * GET /api/parts/:code: what a scanned QR label shows. Anyone can see the part, its photos,
@@ -43,7 +44,9 @@ partsRouter.get('/:code', async (req, res) => {
   ]);
 
   const i = row.item;
-  const viewer: 'owner' | 'member' | 'public' = isOwner ? 'owner' : viewerOrg ? 'member' : 'public';
+  // Accounts still awaiting verification see the public view of other organizations' parts.
+  const isMember = Boolean(req.auth && !isAccessLocked(req.auth.user, req.auth.org));
+  const viewer: 'owner' | 'member' | 'public' = isOwner ? 'owner' : isMember ? 'member' : 'public';
   const quantityFree = i.quantityAvailable - i.quantityReserved;
 
   ok(res, {

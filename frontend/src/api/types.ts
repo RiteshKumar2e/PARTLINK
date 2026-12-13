@@ -26,6 +26,7 @@ export interface Me {
     name: string;
     type: OrgType;
     verificationStatus: Verification;
+    verificationNote: string | null;
     city: string | null;
     country: string | null;
     latitude: number | null;
