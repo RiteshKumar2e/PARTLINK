@@ -15,9 +15,11 @@ import { hashPassword, sendPasswordSetupEmail } from '../auth/auth.service.js';
 import { newToken } from '../../lib/ids.js';
 import { CATEGORY_KEYS } from '../inventory/categories.js';
 import { serializeItem } from '../inventory/inventory.service.js';
+import { verificationRequestRouter } from './verification-request.js';
 
 export const organizationsRouter = Router();
 organizationsRouter.use(requireAuth);
+organizationsRouter.use('/me/verification-request', verificationRequestRouter);
 
 const profileSchema = z
   .object({

@@ -29,6 +29,7 @@ import { useToast } from '../../components/ui/Toast';
 import { ORG_TYPE_LABEL } from '../../lib/labels';
 import { initials } from '../../lib/format';
 import { isLocked, isOpenWhileLocked } from '../../lib/access';
+import { VerificationRequest } from '../../components/account/VerificationRequest';
 
 const COLLAPSED_KEY = 'pl_nav_collapsed';
 const isDrawerLayout = () => window.matchMedia('(max-width: 1024px)').matches;
@@ -220,11 +221,12 @@ export function AppShell() {
                 <span>
                   PARTLINK could not verify {me.organization.name}
                   {me.organization.verificationNote ? `: ${me.organization.verificationNote}` : '.'} Update your business details in{' '}
-                  <Link to="/app/settings">Settings</Link> and contact support.
+                  <Link to="/app/settings">Settings</Link>, then ask for a new review.
                 </span>
               ) : (
-                <span>PARTLINK is reviewing {me.organization.name}. Everything else opens once your business is verified; we will notify you.</span>
+                <span>PARTLINK is reviewing {me.organization.name}. Everything else opens once your business is verified; we will email you.</span>
               )}
+              <VerificationRequest />
             </div>
           )
         )}

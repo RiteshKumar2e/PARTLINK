@@ -3,6 +3,7 @@ import { ArrowRight, Check, ClipboardList, Clock, Lock, Plus, Receipt, Search, U
 import { resendVerification, useMe } from '../../api/auth';
 import { useToast } from '../../components/ui/Toast';
 import { isLocked } from '../../lib/access';
+import { VerificationRequest } from '../../components/account/VerificationRequest';
 import type { Me } from '../../api/types';
 import { useInventorySummary } from '../../api/inventory';
 import { useAnalytics } from '../../api/network';
@@ -88,10 +89,16 @@ function VerificationSteps({ me, first }: { me: Me; first: string }) {
         status === 'rejected' ? (
           <>
             PARTLINK could not verify your business{me.organization.verificationNote ? `: ${me.organization.verificationNote}` : '.'} Correct your
-            details in <Link to="/app/settings">Settings</Link> and contact support.
+            details in <Link to="/app/settings">Settings</Link>, then ask for a new review.{' '}
+            <VerificationRequest />
+          </>
+        ) : emailDone ? (
+          <>
+            PARTLINK checks your business details so everyone on the network knows who they are dealing with. We will email you when it is
+            done. <VerificationRequest />
           </>
         ) : (
-          'PARTLINK checks your business details so everyone on the network knows who they are dealing with. You will get a notification when it is done.'
+          'PARTLINK checks your business details once your email is verified.'
         ),
       state: status === 'rejected' ? 'failed' : emailDone ? 'current' : 'waiting',
     },

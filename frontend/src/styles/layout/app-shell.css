@@ -156,3 +156,8 @@
   .content { padding: var(--s-5) var(--s-4) var(--s-12); }
   .topbar__search { display: none; }
 }
+
+/* "Request verification" / "Resend request" inside the verification banner and checklist. */
+.verification-request { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
+.verification-request__wait { color: var(--muted); }
+.verify-banner .verification-request__wait { color: inherit; opacity: 0.8; }
