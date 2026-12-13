@@ -122,6 +122,11 @@ export async function scanRegister(pages: Buffer[]) {
   if (out.rows.length === 0) throw badRequest(out.notes || 'No stock lines were found in the photo. Try a clearer, flatter photo of the page.');
   if (out.rows.length > MAX_IMPORT_ROWS) throw badRequest(`Scans are limited to ${MAX_IMPORT_ROWS} rows per import.`);
 
+  return scanToImport(out);
+}
+
+/** Turns the reader's output into spreadsheet-shaped rows plus a ready mapping for the import flow. */
+export function scanToImport(out: z.infer<typeof ScanResult>) {
   const headers = COLUMNS.map(([, label]) => label);
   const rows: RawRow[] = out.rows.map((r) => Object.fromEntries(COLUMNS.map(([key, label]) => [label, r[key]])));
   // Row numbers in the validation report start at 2 (row 1 is the header), so match that here.

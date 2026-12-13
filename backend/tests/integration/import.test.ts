@@ -2,6 +2,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import ExcelJS from 'exceljs';
 import { registerOrg, setupDb } from './helpers.js';
 import { parseSpecCell, suggestMapping } from '../../src/modules/inventory/import.service.js';
+import { registerScanEnabled } from '../../src/modules/inventory/register-scan.js';
 
 beforeAll(setupDb);
 
@@ -85,5 +86,18 @@ describe('CSV / XLSX inventory import', () => {
     const { agent } = await registerOrg('supplier');
     const res = await agent.post('/api/inventory/import/parse').attach('file', Buffer.from('x'), 'stock.pdf');
     expect(res.status).toBe(400);
+  });
+});
+
+describe('Paper register photo scan', () => {
+  it('reports when photo reading is not configured', async () => {
+    if (registerScanEnabled()) return; // only meaningful without ANTHROPIC_API_KEY
+    const { agent } = await registerOrg('supplier');
+    const fields = await agent.get('/api/inventory/import/fields');
+    expect(fields.body.data.scanEnabled).toBe(false);
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 0, 0x10]);
+    const res = await agent.post('/api/inventory/import/scan').attach('photos', jpeg, 'page.jpg');
+    expect(res.status).toBe(500);
+    expect(res.body.error.message).toMatch(/not set up/i);
   });
 });
