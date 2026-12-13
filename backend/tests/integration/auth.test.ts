@@ -60,9 +60,9 @@ describe('authentication', () => {
     const { email } = await registerOrg('factory');
     const wrong = testPassword();
     const bad = await agent().post('/api/auth/login').send({ email, password: wrong });
-    expect(bad.status).toBe(401);
+    expect(bad.body.error.code).toBe('INVALID_CREDENTIALS');
     const unknown = await agent().post('/api/auth/login').send({ email: 'nobody@example.test', password: wrong });
-    expect(unknown.status).toBe(401);
+    expect(unknown.body.error.code).toBe('INVALID_CREDENTIALS');
     expect(unknown.body.error.message).toBe(bad.body.error.message);
 
     const a = agent();
@@ -77,7 +77,7 @@ describe('authentication', () => {
     const res = await request(app).post('/api/auth/login').send({ email: 'x@example.test', password: anyPassword });
     expect(res.status).toBe(403);
     const ok = await request(app).post('/api/auth/login').set(CLIENT).send({ email: 'x@example.test', password: anyPassword });
-    expect(ok.status).toBe(401);
+    expect(ok.body.error.code).toBe('INVALID_CREDENTIALS');
   });
 
   it('verifies email with a single-use token', async () => {
@@ -101,7 +101,7 @@ describe('authentication', () => {
     const newPassword = testPassword();
     expect((await agent().post('/api/auth/reset-password').send({ token, password: newPassword })).status).toBe(204);
     expect((await a.get('/api/auth/me')).body.data).toBeNull(); // old session revoked
-    expect((await agent().post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(401);
+    expect((await agent().post('/api/auth/login').send({ email, password: PASSWORD })).body.error.code).toBe('INVALID_CREDENTIALS');
     expect((await agent().post('/api/auth/login').send({ email, password: newPassword })).status).toBe(200);
   });
 

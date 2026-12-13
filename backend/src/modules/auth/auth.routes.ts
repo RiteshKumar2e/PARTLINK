@@ -7,7 +7,7 @@ import { SESSION_COOKIE, auth, requireAuth } from '../../middleware/auth.js';
 import { authLimiter } from '../../middleware/rateLimit.js';
 import { ok, noContent } from '../../lib/http.js';
 import { parse } from '../../lib/validate.js';
-import { badRequest } from '../../lib/errors.js';
+import { AppError, badRequest } from '../../lib/errors.js';
 import { changePasswordSchema, emailSchema, loginSchema, registerSchema, resetSchema, tokenSchema } from './auth.schemas.js';
 import * as svc from './auth.service.js';
 import { z } from 'zod';
@@ -45,7 +45,18 @@ async function loadOrg(userId: string) {
 
 authRouter.post('/login', authLimiter, async (req, res) => {
   const { email, password } = parse(loginSchema, req.body);
-  const user = await svc.login(email, password);
+  let user: Awaited<ReturnType<typeof svc.login>>;
+  try {
+    user = await svc.login(email, password);
+  } catch (err) {
+    // A wrong email or password is an expected outcome, not a failed request: answer 200 with the error
+    // in the body so browsers do not log a red 401 in the console. The client still treats it as an error.
+    if (err instanceof AppError && err.code === 'UNAUTHENTICATED') {
+      res.json({ error: { code: 'INVALID_CREDENTIALS', message: err.message, status: 401 } });
+      return;
+    }
+    throw err;
+  }
   const session = await svc.createSession(user.id, { ua: req.get('user-agent'), ip: req.ip });
   setSessionCookie(res, session.token, session.expiresAt);
   const { org } = await loadOrg(user.id);

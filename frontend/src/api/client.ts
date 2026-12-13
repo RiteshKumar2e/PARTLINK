@@ -66,10 +66,11 @@ async function raw(path: string, opts: Options = {}): Promise<unknown> {
   }
   if (res.status === 204) return undefined;
   const json = (await res.json().catch(() => null)) as
-    | { data?: unknown; meta?: PageMeta; error?: { code: string; message: string; details?: ApiError['details'] } }
+    | { data?: unknown; meta?: PageMeta; error?: { code: string; message: string; status?: number; details?: ApiError['details'] } }
     | null;
-  if (!res.ok) {
-    throw new ApiError(res.status, json?.error?.code ?? 'INTERNAL', json?.error?.message ?? `Request failed (${res.status}).`, json?.error?.details);
+  // Expected failures (e.g. a wrong password) may arrive as 200 with an error body; see the login route.
+  if (!res.ok || json?.error) {
+    throw new ApiError(json?.error?.status ?? res.status, json?.error?.code ?? 'INTERNAL', json?.error?.message ?? `Request failed (${res.status}).`, json?.error?.details);
   }
   return json;
 }
