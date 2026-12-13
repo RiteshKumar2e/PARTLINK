@@ -31,6 +31,7 @@ export interface Me {
     country: string | null;
     latitude: number | null;
     longitude: number | null;
+    industrialArea: string | null;
     isDemo: boolean;
     suspended: boolean;
   };
@@ -95,6 +96,8 @@ export interface OrgSummary {
   country: string | null;
   latitude?: number | null;
   longitude?: number | null;
+  phone?: string | null;
+  industrialArea?: string | null;
 }
 
 export interface SpecComparison {
@@ -163,6 +166,11 @@ export interface RequestCore {
   notes: string | null;
   status: RequestStatus;
   matchCount: number;
+  /** Times the search was widened because no quotation arrived (urgent requests only). */
+  escalationLevel: number;
+  lastEscalatedAt: string | null;
+  /** When PARTLINK will next widen the search if there is still no quotation. */
+  nextEscalationAt: string | null;
   acceptedQuotationId: string | null;
   closedAt: string | null;
   createdAt: string;
@@ -317,6 +325,7 @@ export interface OrgProfile {
   postalCode: string | null;
   latitude: number | null;
   longitude: number | null;
+  industrialArea: string | null;
   isDemo: boolean;
   members: { id: string; fullName: string; email: string; jobTitle: string | null; memberRole: 'admin' | 'member'; emailVerified: boolean; lastLoginAt: string | null; disabled: boolean }[];
 }

@@ -1,9 +1,9 @@
 import { and, count, desc, eq, inArray, isNull } from 'drizzle-orm';
 import { db, type DbOrTx } from '../../db/client.js';
-import { notifications, users } from '../../db/schema.js';
+import { notifications, organizations, users } from '../../db/schema.js';
 import { newId } from '../../lib/ids.js';
 import { env } from '../../config/env.js';
-import { deliverEmail } from './channels.js';
+import { deliverEmail, deliverText, textChannel } from './channels.js';
 import { renderEmail } from './email-template.js';
 
 export type NotificationType =
@@ -23,6 +23,8 @@ export interface NotifyInput {
   link?: string;
   /** Also send an email to verified members. */
   email?: boolean;
+  /** Also send a WhatsApp/SMS alert to the organization's phone (urgent requests only; needs Twilio). */
+  sms?: boolean;
 }
 
 /** Fans a notification out to every active member of the given organizations. */
@@ -60,6 +62,11 @@ export async function notifyOrgs(conn: DbOrTx, orgIds: string[], input: NotifyIn
         }),
       });
     }
+  }
+  if (input.sms && textChannel.enabled) {
+    const phones = await conn.select({ phone: organizations.phone }).from(organizations).where(inArray(organizations.id, unique));
+    const text = `PARTLINK: ${input.title}${input.body ? `. ${input.body}` : ''}${input.link ? ` ${env.APP_URL}${input.link}` : ''}`;
+    for (const { phone } of phones) if (phone) deliverText(phone, text);
   }
 }
 

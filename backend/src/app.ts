@@ -8,6 +8,7 @@ import { logger } from './lib/logger.js';
 import { eq } from 'drizzle-orm';
 import { client, db } from './db/client.js';
 import { inventoryImages } from './db/schema.js';
+import { sweepExpired } from './modules/requests/requests.service.js';
 import { emailHealth } from './modules/notifications/channels.js';
 import { loadSession, requireVerifiedAccess } from './middleware/auth.js';
 import { CLIENT_HEADER, requireClientHeader } from './middleware/csrf.js';
@@ -24,6 +25,7 @@ import { procurementsRouter } from './modules/procurements/procurements.routes.j
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { analyticsRouter } from './modules/analytics/analytics.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
+import { areasRouter } from './modules/areas/areas.routes.js';
 import { geoRouter } from './modules/geo/geo.routes.js';
 import { partsRouter } from './modules/inventory/parts.routes.js';
 import { requireHttps } from './middleware/https.js';
@@ -80,6 +82,19 @@ export function createApp() {
     }
   });
 
+  // Housekeeping for serverless hosting, where there is no background timer: an external scheduler
+  // (cron-job.org, GitHub Actions, …) calls this every few minutes with the shared CRON_SECRET.
+  app.get('/api/cron/sweep', async (req, res) => {
+    const secret = env.CRON_SECRET;
+    const given = req.get('authorization')?.replace(/^Bearer\s+/i, '') ?? (typeof req.query.key === 'string' ? req.query.key : '');
+    if (!secret || given !== secret) {
+      res.status(404).json({ error: { code: 'NOT_FOUND', message: 'Not found.' } });
+      return;
+    }
+    await sweepExpired(true);
+    res.json({ status: 'ok', time: new Date().toISOString() });
+  });
+
   // Part photos are stored in the database; serve them from there. Names are server-generated and
   // never reused, so the response can be cached for a long time.
   app.get('/uploads/inventory/:file', async (req, res, next) => {
@@ -122,6 +137,7 @@ export function createApp() {
   api.use('/analytics', requireVerifiedAccess, analyticsRouter);
   api.use('/admin', adminRouter);
   api.use('/geo', geoRouter);
+  api.use('/areas', areasRouter);
   api.use('/parts', partsRouter);
   app.use('/api', api);
 

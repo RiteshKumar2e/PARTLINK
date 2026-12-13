@@ -23,7 +23,7 @@ export function useAnalytics(enabled = true) {
   return useQuery({ queryKey: ['analytics'], queryFn: () => api<OrgAnalytics>('/analytics/overview'), enabled });
 }
 
-export function useNetwork(params: { radiusKm: number; category?: string; q?: string; type?: string; verifiedOnly?: 'true' }) {
+export function useNetwork(params: { radiusKm: number; category?: string; q?: string; type?: string; verifiedOnly?: 'true'; area?: string }) {
   return useQuery({
     queryKey: ['network', params],
     queryFn: () => api<{ origin: { lat: number; lng: number; name: string } | null; radiusKm: number | null; organizations: NetworkOrg[] }>('/organizations/network', { query: params }),

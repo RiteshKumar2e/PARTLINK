@@ -15,9 +15,11 @@ import { hashPassword, sendPasswordSetupEmail } from '../auth/auth.service.js';
 import { newToken } from '../../lib/ids.js';
 import { CATEGORY_KEYS } from '../inventory/categories.js';
 import { serializeItem } from '../inventory/inventory.service.js';
+import { businessInvitationsRouter } from './business-invitations.js';
 
 export const organizationsRouter = Router();
 organizationsRouter.use(requireAuth);
+organizationsRouter.use('/me/business-invitations', businessInvitationsRouter);
 
 const profileSchema = z
   .object({
@@ -50,6 +52,7 @@ function serializeOrg(o: typeof organizations.$inferSelect) {
     postalCode: o.postalCode,
     latitude: o.latitude,
     longitude: o.longitude,
+    industrialArea: o.industrialArea,
     isDemo: o.isDemo,
     createdAt: o.createdAt,
   };
@@ -158,6 +161,7 @@ const networkQuery = z.object({
   q: z.string().trim().max(120).optional(),
   type: z.enum(['factory', 'supplier', 'repair_shop']).optional(),
   verifiedOnly: z.enum(['true', 'false']).optional(),
+  area: z.string().trim().max(120).optional(),
 });
 
 organizationsRouter.get('/network', requirePermission('network.view'), requireVerifiedAccess, async (req, res) => {
@@ -201,6 +205,7 @@ organizationsRouter.get('/network', requirePermission('network.view'), requireVe
         bb ? sql`${organizations.longitude} between ${bb.minLng} and ${bb.maxLng}` : undefined,
         q.type ? eq(organizations.type, q.type) : undefined,
         q.verifiedOnly === 'true' ? eq(organizations.verificationStatus, 'verified') : undefined,
+        q.area ? eq(organizations.industrialArea, q.area) : undefined,
       ),
     )
     .groupBy(organizations.id);

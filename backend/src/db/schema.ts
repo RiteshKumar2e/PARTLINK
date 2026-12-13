@@ -68,12 +68,20 @@ export const organizations = sqliteTable(
     postalCode: text('postal_code'),
     latitude: real('latitude'),
     longitude: real('longitude'),
+    /** Industrial area the business sits in (e.g. "MIDC Hingna, Nagpur"): how PARTLINK grows cluster by cluster. */
+    industrialArea: text('industrial_area'),
+    /** The business whose invitation brought this one onto PARTLINK. */
+    referredByOrgId: text('referred_by_org_id'),
     isDemo: integer('is_demo', { mode: 'boolean' }).notNull().default(false),
     suspendedAt: integer('suspended_at', { mode: 'timestamp_ms' }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index('org_type_idx').on(t.type), index('org_geo_idx').on(t.latitude, t.longitude)],
+  (t) => [
+    index('org_type_idx').on(t.type),
+    index('org_geo_idx').on(t.latitude, t.longitude),
+    index('org_area_idx').on(t.industrialArea),
+  ],
 );
 
 export const users = sqliteTable(
@@ -238,6 +246,9 @@ export const partRequests = sqliteTable(
     notes: text('notes'),
     status: text('status', { enum: REQUEST_STATUSES }).notNull().default('open'),
     matchCount: integer('match_count').notNull().default(0),
+    /** Urgent requests without quotations are escalated: wider radius, reminders, alternatives (0 = never). */
+    escalationLevel: integer('escalation_level').notNull().default(0),
+    lastEscalatedAt: integer('last_escalated_at', { mode: 'timestamp_ms' }),
     acceptedQuotationId: text('accepted_quotation_id').references((): AnySQLiteColumn => quotations.id, {
       onDelete: 'set null',
     }),

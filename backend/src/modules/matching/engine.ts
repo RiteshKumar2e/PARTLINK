@@ -106,6 +106,8 @@ export interface MatchResult {
     country: string | null;
     latitude: number | null;
     longitude: number | null;
+    phone: string | null;
+    industrialArea: string | null;
   };
 }
 
@@ -358,6 +360,9 @@ export async function findMatches(query: MatchQuery, weights: RankingWeights = D
         country: org.country,
         latitude: org.latitude,
         longitude: org.longitude,
+        /** Business phone, so a buyer with a stopped line can call straight away. */
+        phone: org.phone,
+        industrialArea: org.industrialArea,
       },
     });
   }

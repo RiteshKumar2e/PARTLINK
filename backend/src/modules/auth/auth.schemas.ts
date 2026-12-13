@@ -16,6 +16,12 @@ export const locationSchema = z.object({
   postalCode: z.string().trim().max(20).optional(),
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
+  /** Industrial area, e.g. "MIDC Hingna, Nagpur". Blank clears it; absent leaves it unchanged. */
+  industrialArea: z
+    .string()
+    .max(120)
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v.replace(/\s+/g, ' ').trim() || null)),
 });
 
 export const registerSchema = z
@@ -27,6 +33,8 @@ export const registerSchema = z
     email: emailSchema,
     password: passwordSchema,
     phone: z.string().trim().max(40).optional(),
+    /** Id of the business whose invitation link was used. */
+    referralCode: z.string().trim().max(40).optional(),
   })
   .extend(locationSchema.shape);
 

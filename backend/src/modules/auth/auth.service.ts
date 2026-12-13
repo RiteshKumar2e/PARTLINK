@@ -143,6 +143,10 @@ export async function register(input: z.output<typeof registerSchema>) {
   const orgId = newId();
   const userId = newId();
   const passwordHash = await hashPassword(input.password);
+  // Invitation link from a neighbouring business: remember who brought this one onto PARTLINK.
+  const referrer = input.referralCode
+    ? await db.query.organizations.findFirst({ where: eq(organizations.id, input.referralCode), columns: { id: true, type: true } })
+    : undefined;
 
   await db.transaction(async (tx) => {
     await tx.insert(organizations).values({
@@ -159,6 +163,8 @@ export async function register(input: z.output<typeof registerSchema>) {
       postalCode: input.postalCode ?? null,
       latitude: input.latitude,
       longitude: input.longitude,
+      industrialArea: input.industrialArea ?? null,
+      referredByOrgId: referrer?.id ?? null,
     });
     await tx.insert(users).values({
       id: userId,
@@ -273,6 +279,7 @@ export function serializeMe(user: User, org: Organization) {
       type: org.type,
       verificationStatus: org.verificationStatus,
       verificationNote: org.verificationNote,
+      industrialArea: org.industrialArea,
       city: org.city,
       country: org.country,
       latitude: org.latitude,

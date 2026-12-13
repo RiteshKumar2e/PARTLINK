@@ -26,7 +26,7 @@ async function main(): Promise<void> {
 
   // Periodic housekeeping: expire overdue requests and lapsed quotations.
   // A lost connection to Turso is reported once in one line (and once more when it comes back),
-  // not as a full stack trace every ten minutes. Other failures are still logged in full.
+  // not as a full stack trace every two minutes. Other failures are still logged in full.
   let offline = false;
   const sweep = setInterval(() => {
     sweepExpired(true)
@@ -36,13 +36,13 @@ async function main(): Promise<void> {
       })
       .catch((err: unknown) => {
         if (isNetworkError(err)) {
-          if (!offline) logger.warn(`Database unreachable (${networkCode(err)}); check the internet connection. Will retry every 10 minutes.`);
+          if (!offline) logger.warn(`Database unreachable (${networkCode(err)}); check the internet connection. Will retry every 2 minutes.`);
           offline = true;
           return;
         }
         logger.error({ err }, 'Expiry sweep failed');
       });
-  }, 10 * 60 * 1000);
+  }, 2 * 60 * 1000);
 
   const shutdown = (signal: string) => {
     logger.info({ signal }, 'Shutting down');

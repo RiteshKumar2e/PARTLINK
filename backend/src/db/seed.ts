@@ -40,6 +40,7 @@ interface DemoOrg {
   email: string;
   person: string;
   city: string;
+  area?: string;
   region: string;
   lat: number;
   lng: number;
@@ -49,12 +50,12 @@ interface DemoOrg {
 
 const ORGS: DemoOrg[] = [
   { key: 'admin', name: 'Demo · PARTLINK Operations', type: 'platform', email: 'admin@demo.partlink.local', person: 'Platform Administrator', city: 'Pune', region: 'Maharashtra', lat: 18.5204, lng: 73.8567, verified: true, description: 'Platform administration (demo).' },
-  { key: 'factoryA', name: 'Demo · Deccan Auto Components', type: 'factory', email: 'factory-a@demo.partlink.local', person: 'Ananya Kulkarni', city: 'Chakan', region: 'Maharashtra', lat: 18.7606, lng: 73.8636, verified: true, description: 'Tier-2 automotive stamping and machining plant (demo organization).' },
-  { key: 'factoryB', name: 'Demo · Western Packaging Industries', type: 'factory', email: 'factory-b@demo.partlink.local', person: 'Rohit Deshmukh', city: 'Bhosari', region: 'Maharashtra', lat: 18.6298, lng: 73.8478, verified: true, description: 'Corrugated packaging lines; holds surplus maintenance spares (demo organization).' },
-  { key: 'supplier', name: 'Demo · Shree Bearings & Transmission', type: 'supplier', email: 'supplier@demo.partlink.local', person: 'Vikram Shah', city: 'Pimpri', region: 'Maharashtra', lat: 18.6279, lng: 73.8009, verified: true, description: 'Authorised stockist of bearings, belts and power-transmission parts (demo organization).' },
-  { key: 'supplier2', name: 'Demo · Konkan Industrial Supply', type: 'supplier', email: 'supplier2@demo.partlink.local', person: 'Farah Sayed', city: 'Thane', region: 'Maharashtra', lat: 19.2183, lng: 72.9781, verified: false, description: 'General MRO distributor (demo organization, verification pending).' },
-  { key: 'pneumatic', name: 'Demo · Nashik Pneumatics & Controls', type: 'supplier', email: 'pneumatics@demo.partlink.local', person: 'Suresh Patil', city: 'Nashik', region: 'Maharashtra', lat: 19.9975, lng: 73.7898, verified: true, description: 'Pneumatic cylinders, valves and sensors (demo organization).' },
-  { key: 'repair', name: 'Demo · Precision Motor Rewinding Works', type: 'repair_shop', email: 'repair@demo.partlink.local', person: 'Imran Qureshi', city: 'Hadapsar', region: 'Maharashtra', lat: 18.5089, lng: 73.926, verified: true, description: 'Motor rewinding and refurbishment; sells tested used and refurbished drives (demo organization).' },
+  { key: 'factoryA', name: 'Demo · Deccan Auto Components', type: 'factory', email: 'factory-a@demo.partlink.local', person: 'Ananya Kulkarni', city: 'Chakan', region: 'Maharashtra', area: 'MIDC Chakan, Pune', lat: 18.7606, lng: 73.8636, verified: true, description: 'Tier-2 automotive stamping and machining plant (demo organization).' },
+  { key: 'factoryB', name: 'Demo · Western Packaging Industries', type: 'factory', email: 'factory-b@demo.partlink.local', person: 'Rohit Deshmukh', city: 'Bhosari', region: 'Maharashtra', area: 'MIDC Bhosari, Pimpri-Chinchwad', lat: 18.6298, lng: 73.8478, verified: true, description: 'Corrugated packaging lines; holds surplus maintenance spares (demo organization).' },
+  { key: 'supplier', name: 'Demo · Shree Bearings & Transmission', type: 'supplier', email: 'supplier@demo.partlink.local', person: 'Vikram Shah', city: 'Pimpri', region: 'Maharashtra', area: 'MIDC Bhosari, Pimpri-Chinchwad', lat: 18.6279, lng: 73.8009, verified: true, description: 'Authorised stockist of bearings, belts and power-transmission parts (demo organization).' },
+  { key: 'supplier2', name: 'Demo · Konkan Industrial Supply', type: 'supplier', email: 'supplier2@demo.partlink.local', person: 'Farah Sayed', city: 'Thane', region: 'Maharashtra', area: 'Wagle Industrial Estate, Thane', lat: 19.2183, lng: 72.9781, verified: false, description: 'General MRO distributor (demo organization, verification pending).' },
+  { key: 'pneumatic', name: 'Demo · Nashik Pneumatics & Controls', type: 'supplier', email: 'pneumatics@demo.partlink.local', person: 'Suresh Patil', city: 'Nashik', region: 'Maharashtra', area: 'MIDC Ambad, Nashik', lat: 19.9975, lng: 73.7898, verified: true, description: 'Pneumatic cylinders, valves and sensors (demo organization).' },
+  { key: 'repair', name: 'Demo · Precision Motor Rewinding Works', type: 'repair_shop', email: 'repair@demo.partlink.local', person: 'Imran Qureshi', city: 'Hadapsar', region: 'Maharashtra', area: 'Hadapsar Industrial Estate, Pune', lat: 18.5089, lng: 73.926, verified: true, description: 'Motor rewinding and refurbishment; sells tested used and refurbished drives (demo organization).' },
 ];
 
 type Spec = { label: string; value: string; unit?: string };
@@ -139,6 +140,7 @@ export async function seed(opts: { reset?: boolean } = {}): Promise<void> {
       contactEmail: o.email,
       phone: '+91 20 0000 0000',
       city: o.city,
+      industrialArea: o.area ?? null,
       region: o.region,
       country: 'India',
       latitude: o.lat,

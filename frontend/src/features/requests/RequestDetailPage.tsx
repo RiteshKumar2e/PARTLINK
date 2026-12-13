@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowRight, Check, MapPin, X } from 'lucide-react';
+import { ArrowRight, Check, MapPin, Phone, X } from 'lucide-react';
 import { useQuotationAction, useCancelRequest, useRequest, useRequestMatches, useSubmitQuotation, type QuotationInput } from '../../api/requests';
 import { ApiError } from '../../api/client';
 import type { Condition, Fulfilment, RequestDetail } from '../../api/types';
@@ -52,6 +52,7 @@ export default function RequestDetailPage() {
         </div>
       )}
       {r.status === 'expired' && <Alert tone="warning" title="Request expired">The required-by date passed without an accepted quotation.</Alert>}
+      {r.viewer.isOwner && !closed && <EscalationNotice r={r} />}
 
       <div className="split">
         <div className="stack-lg">
@@ -238,6 +239,25 @@ function QuotationComparison({ r, closed }: { r: RequestDetail; closed: boolean 
   );
 }
 
+/** Tells the buyer what PARTLINK does when an urgent request gets no quotation. */
+function EscalationNotice({ r }: { r: RequestDetail }) {
+  if (r.urgency !== 'critical' && r.urgency !== 'high') return null;
+  if (r.quotations.length > 0 && r.escalationLevel === 0) return null;
+  const next = r.nextEscalationAt && new Date(r.nextEscalationAt);
+  const nextText = next ? next.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : null;
+  return (
+    <Alert tone={r.escalationLevel > 0 ? 'warning' : 'info'} title={r.escalationLevel > 0 ? 'Search widened' : 'Automatic escalation is on'}>
+      {r.escalationLevel > 0 && (
+        <>No quotation arrived in time, so PARTLINK widened the search{r.maxDistanceKm ? ` to ${r.maxDistanceKm} km` : ''} and alerted more businesses by email{r.lastEscalatedAt ? ` (${relative(r.lastEscalatedAt)})` : ''}. </>
+      )}
+      {nextText && r.quotations.length === 0
+        ? <>If there is still no quotation by <strong>{nextText}</strong>, PARTLINK {r.escalationLevel > 0 ? 'widens the search again and asks businesses with alternative parts' : 'widens the search radius, reminds matching businesses and alerts new ones'}. </>
+        : null}
+      Call the businesses below directly to move faster.
+    </Alert>
+  );
+}
+
 function LiveMatches({ id }: { id: string }) {
   const { data, isLoading } = useRequestMatches(id, true);
   if (isLoading) return <LoadingBlock label="Checking current matches…" />;
@@ -250,7 +270,7 @@ function LiveMatches({ id }: { id: string }) {
       </header>
       <div className="table-wrap table-wrap--flush">
         <table className="table table--responsive">
-          <thead><tr><th>Listing</th><th>Match</th><th>Supplier</th><th className="num">Free</th><th className="num">Distance</th><th>Stock</th></tr></thead>
+          <thead><tr><th>Listing</th><th>Match</th><th>Supplier</th><th className="num">Free</th><th className="num">Distance</th><th>Stock</th><th><span className="visually-hidden">Contact</span></th></tr></thead>
           <tbody>
             {data.results.slice(0, 8).map((m) => (
               <tr key={m.item.id}>
@@ -263,6 +283,15 @@ function LiveMatches({ id }: { id: string }) {
                 <td data-label="Free" className="num">{m.item.quantityFree}</td>
                 <td data-label="Distance" className="num">{km(m.distanceKm)}</td>
                 <td data-label="Stock"><StockConfidenceBadge confidence={m.stockConfidence} /></td>
+                <td data-label="Contact">
+                  {m.supplier.phone ? (
+                    <a className="btn btn--sm" href={`tel:${m.supplier.phone.replace(/[^\d+]/g, '')}`} title={`Call ${m.supplier.name}`}>
+                      <Phone /> Call
+                    </a>
+                  ) : (
+                    <span className="text-sm text-muted">No phone</span>
+                  )}
+                </td>
               </tr>
             ))}
           </tbody>

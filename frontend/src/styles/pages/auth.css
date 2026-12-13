@@ -49,3 +49,6 @@
   .auth__card { padding: var(--s-6) var(--s-5); }
   .type-picker { grid-template-columns: 1fr; }
 }
+
+/* "Invited by …" on the sign-up page */
+.invite-banner { padding: var(--s-3) var(--s-4); border: 1px solid var(--green-100); background: var(--green-50); color: var(--green-800); border-radius: var(--radius-lg); font-size: var(--text-sm); }

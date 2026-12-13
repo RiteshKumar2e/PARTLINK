@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { MapPin, Search } from 'lucide-react';
 import { useNetwork } from '../../api/network';
+import { useAreas } from '../../api/areas';
 import type { NetworkOrg } from '../../api/types';
 import { PageHeader } from '../../components/ui/PageHeader';
 import { VerifiedMark } from '../../components/ui/Badges';
@@ -19,10 +20,12 @@ export default function SuppliersPage() {
   const type = params.get('type') ?? undefined;
   const verifiedOnly = params.get('verified') === 'true' ? ('true' as const) : undefined;
   const q = params.get('q') ?? undefined;
+  const area = params.get('area') ?? undefined;
+  const { data: areas } = useAreas();
   const [text, setText] = useState(q ?? '');
   const [active, setActive] = useState<string | null>(null);
   const nav = useNavigate();
-  const { data, isLoading, error, refetch, isFetching } = useNetwork({ radiusKm, category, type, verifiedOnly, q });
+  const { data, isLoading, error, refetch, isFetching } = useNetwork({ radiusKm, category, type, verifiedOnly, q, area });
 
   const set = (k: string, v?: string) => {
     const n = new URLSearchParams(params);
@@ -80,6 +83,12 @@ export default function SuppliersPage() {
           <option value="repair_shop">Repair shops</option>
           <option value="factory">Factories</option>
         </select>
+        {(areas?.length ?? 0) > 0 && (
+          <select className="select" value={area ?? ''} onChange={(e) => set('area', e.target.value || undefined)} aria-label="Industrial area">
+            <option value="">All industrial areas</option>
+            {areas!.map((a) => <option key={a.name} value={a.name}>{a.name} ({a.businesses})</option>)}
+          </select>
+        )}
         <label className="check text-sm">
           <input type="checkbox" checked={!!verifiedOnly} onChange={(e) => set('verified', e.target.checked ? 'true' : undefined)} />
           <span className="check__text">Verified only</span>
@@ -128,7 +137,7 @@ export default function SuppliersPage() {
                     >
                       <span className="org-row__main">
                         <span className="org-row__name">{o.name}</span>
-                        <span className="org-row__meta">{ORG_TYPE_LABEL[o.type]} · {o.city ?? '—'}</span>
+                        <span className="org-row__meta">{ORG_TYPE_LABEL[o.type]} · {o.industrialArea ?? o.city ?? '—'}</span>
                         <span className="org-row__stats">
                           <span>{num(o.listings)} listings</span>
                           <span>{num(o.unitsFree)} units free</span>

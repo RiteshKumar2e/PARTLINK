@@ -50,6 +50,15 @@ const schema = z.object({
   SMTP_PASS: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(), // accepted as another name for SMTP_PASS
   WHATSAPP_ENABLED: bool,
+  // WhatsApp / SMS alerts for urgent requests, through Twilio. Without these, alerts go by email only.
+  TWILIO_ACCOUNT_SID: z.string().optional(),
+  TWILIO_AUTH_TOKEN: z.string().optional(),
+  /** WhatsApp-enabled sender number, e.g. +14155238886 (the Twilio sandbox). Used first when set. */
+  TWILIO_WHATSAPP_FROM: z.string().optional(),
+  /** SMS sender number or approved sender ID. */
+  TWILIO_SMS_FROM: z.string().optional(),
+  /** Shared secret for GET /api/cron/sweep (an external scheduler calls it every few minutes). */
+  CRON_SECRET: z.string().optional(),
 });
 
 const parsed = schema.safeParse(process.env);

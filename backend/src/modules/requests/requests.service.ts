@@ -67,6 +67,136 @@ export async function sweepExpired(force = false): Promise<void> {
     });
   }
   if (expired.length) logger.info({ count: expired.length }, 'Expired overdue requests');
+  await escalateUrgentRequests(nowTs);
+}
+
+/* ------------------------------- Escalation ------------------------------- */
+
+/**
+ * How long an urgent request may wait without any quotation before each escalation step,
+ * counted from when the request was raised.
+ */
+export const ESCALATION_STEPS_MS: Record<'critical' | 'high', [number, number]> = {
+  critical: [30 * 60_000, 90 * 60_000],
+  high: [2 * 3_600_000, 6 * 3_600_000],
+};
+const MAX_ESCALATED_RADIUS_KM = 1000;
+
+/**
+ * A part found in a day may already be too late. Critical and high-urgency requests that have no quotation
+ * after the times above are escalated, at most twice:
+ *  1. the search radius doubles, newly matching businesses are alerted, earlier matches get a reminder;
+ *  2. the radius doubles again and businesses with alternative parts are asked too.
+ * Every alert goes out by email and, when configured, WhatsApp or SMS. The buyer is told what was done.
+ */
+export async function escalateUrgentRequests(now = new Date()): Promise<number> {
+  const candidates = await db
+    .select()
+    .from(partRequests)
+    .where(
+      and(
+        inArray(partRequests.status, OPEN_STATUSES),
+        inArray(partRequests.urgency, ['critical', 'high']),
+        lt(partRequests.escalationLevel, 2),
+        sql`not exists (select 1 from ${quotations} where ${quotations.requestId} = ${partRequests.id})`,
+      ),
+    );
+  let escalated = 0;
+  for (const req of candidates) {
+    const level = req.escalationLevel;
+    const wait = ESCALATION_STEPS_MS[req.urgency as 'critical' | 'high'][level];
+    if (wait === undefined || now.getTime() - req.createdAt.getTime() < wait) continue;
+    try {
+      if (await escalateRequest(req, level + 1)) escalated++;
+    } catch (err) {
+      logger.error({ err, requestId: req.id }, 'Request escalation failed');
+    }
+  }
+  if (escalated) logger.info({ count: escalated }, 'Escalated urgent requests without quotations');
+  return escalated;
+}
+
+async function escalateRequest(req: PartRequest, level: number): Promise<boolean> {
+  const radiusKm = req.maxDistanceKm ? Math.min(req.maxDistanceKm * 2, MAX_ESCALATED_RADIUS_KM) : null;
+  // Claim this step first, so two concurrent sweeps cannot escalate the same request twice.
+  const claimed = await db
+    .update(partRequests)
+    .set({ escalationLevel: level, lastEscalatedAt: new Date(), maxDistanceKm: radiusKm, updatedAt: new Date() })
+    .where(and(eq(partRequests.id, req.id), eq(partRequests.escalationLevel, level - 1)));
+  if (claimed.rowsAffected !== 1) return false;
+
+  const [specs, buyer, earlier] = await Promise.all([
+    db.select().from(requestSpecs).where(eq(requestSpecs.requestId, req.id)),
+    db.query.organizations.findFirst({ where: eq(organizations.id, req.organizationId) }),
+    db.selectDistinct({ orgId: requestMatches.organizationId }).from(requestMatches).where(eq(requestMatches.requestId, req.id)),
+  ]);
+  if (!buyer) return false;
+  const alreadyAlerted = new Set(earlier.map((e) => e.orgId));
+  const outcome = await findMatches(requestToQuery({ ...req, maxDistanceKm: radiusKm }, specs, buyer));
+  const routed = outcome.results.filter((r) => r.tier !== 'text');
+  const strong = new Set(routed.filter((r) => r.tier === 'exact' || r.tier === 'specification').map((r) => r.supplier.id));
+  const alternative = new Set(routed.filter((r) => r.tier === 'alternative').map((r) => r.supplier.id).filter((o) => !strong.has(o)));
+  const newStrong = [...strong].filter((o) => !alreadyAlerted.has(o));
+  const altToAsk = level >= 2 ? [...alternative].filter((o) => !alreadyAlerted.has(o)) : [];
+  const reminded = [...alreadyAlerted];
+  const needBy = req.requiredBy.toISOString().slice(0, 10);
+  const label = req.urgency === 'critical' ? 'Critical' : 'Urgent';
+  const radiusText = radiusKm ? `${radiusKm} km` : 'any distance';
+
+  await db.transaction(async (tx) => {
+    for (const r of routed) {
+      await tx
+        .insert(requestMatches)
+        .values({ id: newId(), requestId: req.id, organizationId: r.supplier.id, inventoryItemId: r.item.id, tier: r.tier, distanceKm: r.distanceKm })
+        .onConflictDoNothing();
+    }
+    await tx
+      .update(partRequests)
+      .set({ matchCount: Math.max(req.matchCount, routed.length), status: req.status === 'open' && routed.length > 0 ? 'matching' : req.status })
+      .where(eq(partRequests.id, req.id));
+    await recordAudit(tx, {
+      action: 'request.escalated',
+      entityType: 'request',
+      entityId: req.id,
+      summary: `No quotation yet: escalation ${level}, search widened to ${radiusText}; ${newStrong.length + altToAsk.length} new business(es) alerted, ${reminded.length} reminded`,
+      metadata: { level, radiusKm, newStrong: newStrong.length, alternatives: altToAsk.length, reminded: reminded.length },
+    });
+    const urgentAlert = { email: true, sms: true } as const;
+    await notifyOrgs(tx, newStrong, {
+      type: 'request.matched',
+      title: `${label} request matches your stock: ${req.partName}`,
+      body: `${buyer.name} needs ${req.quantity} by ${needBy} and has no quotation yet. Reference ${req.reference}.`,
+      link: `/app/requests/${req.id}`,
+      ...urgentAlert,
+    });
+    await notifyOrgs(tx, altToAsk, {
+      type: 'request.matched',
+      title: `Could your part replace this? ${req.partName} needed urgently`,
+      body: `${buyer.name} has a line waiting for ${req.quantity} × ${req.partName}. Your listing may be a suitable alternative. Reference ${req.reference}.`,
+      link: `/app/requests/${req.id}`,
+      ...urgentAlert,
+    });
+    await notifyOrgs(tx, reminded, {
+      type: 'request.matched',
+      title: `Still needed: ${req.partName} (${req.reference})`,
+      body: `${buyer.name} has no quotation yet and needs ${req.quantity} by ${needBy}. A quick quote or a call could restart their line.`,
+      link: `/app/requests/${req.id}`,
+      ...urgentAlert,
+    });
+    const alerted = newStrong.length + altToAsk.length;
+    await notifyOrgs(tx, [buyer.id], {
+      type: 'request.status',
+      title: `${req.reference}: no quotation yet, search widened`,
+      body:
+        `PARTLINK widened the search to ${radiusText}` +
+        (alerted ? ` and alerted ${alerted} more business${alerted === 1 ? '' : 'es'}` : '') +
+        (reminded.length ? `, and reminded ${reminded.length} that already match` : '') +
+        '. Open the request to see matching businesses and call them directly.',
+      link: `/app/requests/${req.id}`,
+      email: true,
+    });
+  });
+  return true;
 }
 
 /* ------------------------------ Matching glue ----------------------------- */
@@ -210,6 +340,7 @@ export async function runRequestMatching(requestId: string): Promise<number> {
       body: `${buyer.name} needs ${req.quantity} by ${req.requiredBy.toISOString().slice(0, 10)}. Reference ${req.reference}.`,
       link: `/app/requests/${requestId}`,
       email: req.urgency === 'critical' || req.urgency === 'high',
+      sms: req.urgency === 'critical',
     });
     await notifyOrgs(
       tx,
@@ -306,6 +437,14 @@ export async function listRequests(org: Organization, q: z.output<typeof listReq
   };
 }
 
+/** When an urgent request without quotations will next be escalated (null when it will not be). */
+function nextEscalationAt(r: PartRequest): Date | null {
+  if (r.urgency !== 'critical' && r.urgency !== 'high') return null;
+  if (!OPEN_STATUSES.includes(r.status) || r.status === 'quoted') return null;
+  const wait = ESCALATION_STEPS_MS[r.urgency][r.escalationLevel];
+  return wait === undefined ? null : new Date(r.createdAt.getTime() + wait);
+}
+
 export function serializeRequestCore(r: PartRequest) {
   return {
     id: r.id,
@@ -325,6 +464,9 @@ export function serializeRequestCore(r: PartRequest) {
     notes: r.notes,
     status: r.status,
     matchCount: r.matchCount,
+    escalationLevel: r.escalationLevel,
+    lastEscalatedAt: r.lastEscalatedAt,
+    nextEscalationAt: nextEscalationAt(r),
     acceptedQuotationId: r.acceptedQuotationId,
     closedAt: r.closedAt,
     createdAt: r.createdAt,

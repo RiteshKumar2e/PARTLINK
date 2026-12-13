@@ -11,7 +11,7 @@ export interface OutboundMessage {
 }
 
 export interface NotificationChannel {
-  readonly name: 'email' | 'whatsapp';
+  readonly name: 'email' | 'text';
   readonly enabled: boolean;
   /** Human-readable description of the channel state for the admin console. */
   readonly status: string;
@@ -67,17 +67,64 @@ class SmtpEmailChannel implements NotificationChannel {
 }
 
 /**
- * Integration boundary for WhatsApp Business. No provider adapter ships with PARTLINK;
- * the channel reports itself disabled rather than pretending to deliver messages.
+ * Normalizes a phone number to E.164. Indian numbers written without a country code
+ * (10 digits, or with a leading 0) get +91. Returns null for anything that is not a usable number.
  */
-class WhatsAppChannel implements NotificationChannel {
-  readonly name = 'whatsapp' as const;
-  readonly enabled = false;
-  readonly status = env.WHATSAPP_ENABLED
-    ? 'WHATSAPP_ENABLED is set but no provider adapter is installed — messages are not sent.'
-    : 'Not configured.';
-  async send(): Promise<void> {
-    /* intentionally a no-op until a provider adapter is implemented */
+export function toE164(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const s = raw.replace(/[^\d+]/g, '');
+  if (s.startsWith('+')) return /^\+\d{8,15}$/.test(s) ? s : null;
+  const d = s.replace(/^0+/, '');
+  if (d.length === 10) return `+91${d}`;
+  if (d.length === 12 && d.startsWith('91')) return `+${d}`;
+  return null;
+}
+
+const twilio = {
+  sid: clean(env.TWILIO_ACCOUNT_SID),
+  token: clean(env.TWILIO_AUTH_TOKEN),
+  whatsappFrom: clean(env.TWILIO_WHATSAPP_FROM),
+  smsFrom: clean(env.TWILIO_SMS_FROM),
+};
+
+/**
+ * WhatsApp or SMS alerts for urgent requests, sent through Twilio's REST API. WhatsApp is used when a
+ * WhatsApp sender is configured, SMS otherwise. Without Twilio credentials the channel is disabled and
+ * alerts go by email only. Note: outside Twilio's sandbox, business-initiated WhatsApp messages need an
+ * approved template, and SMS to Indian numbers needs DLT registration.
+ */
+class TextAlertChannel implements NotificationChannel {
+  readonly name = 'text' as const;
+  readonly enabled = Boolean(twilio.sid && twilio.token && (twilio.whatsappFrom || twilio.smsFrom));
+  readonly via: 'whatsapp' | 'sms' | null = !this.enabled ? null : twilio.whatsappFrom ? 'whatsapp' : 'sms';
+  readonly status = this.enabled
+    ? `Twilio ${this.via === 'whatsapp' ? 'WhatsApp' : 'SMS'} from ${this.via === 'whatsapp' ? twilio.whatsappFrom : twilio.smsFrom}`
+    : 'Not configured: set TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_WHATSAPP_FROM or TWILIO_SMS_FROM.';
+  /** message.to is a phone number; the text (not the HTML) is sent. */
+  async send(m: OutboundMessage): Promise<void> {
+    if (!this.enabled) return;
+    const to = toE164(m.to);
+    if (!to) return;
+    const wa = this.via === 'whatsapp';
+    const body = new URLSearchParams({
+      To: wa ? `whatsapp:${to}` : to,
+      From: wa ? `whatsapp:${twilio.whatsappFrom}` : twilio.smsFrom!,
+      Body: m.text.slice(0, 1500),
+    });
+    const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${twilio.sid}/Messages.json`, {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${Buffer.from(`${twilio.sid}:${twilio.token}`).toString('base64')}`,
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body,
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) {
+      const detail = (await res.json().catch(() => null)) as { message?: string } | null;
+      throw new Error(`Twilio ${res.status}: ${detail?.message ?? res.statusText}`);
+    }
+    logger.info({ to: to.slice(0, 5) + '…', via: this.via }, 'Text alert sent');
   }
 }
 
@@ -93,7 +140,7 @@ function buildEmail(): NotificationChannel {
 }
 
 export const emailChannel = buildEmail();
-export const whatsappChannel = new WhatsAppChannel();
+export const textChannel = new TextAlertChannel();
 
 /**
  * On Vercel a function is frozen once it has answered, which would drop an email still being sent.
@@ -142,3 +189,12 @@ export const emailHealth = {
   driver: emailIsDelivered ? 'smtp' : 'log',
   ...(emailIsDelivered ? {} : { missing: smtp.missing }),
 };
+
+/** Fire-and-forget WhatsApp/SMS alert; a failure is logged and never fails the business action. */
+export function deliverText(phone: string, text: string): void {
+  if (!textChannel.enabled) return;
+  const work = textChannel.send({ to: phone, subject: '', text }).catch((err: unknown) =>
+    logger.error({ err: err instanceof Error ? err.message : err }, 'Text alert failed'),
+  );
+  keepAlive(work);
+}

@@ -1,0 +1,36 @@
+/**
+ * Well-known industrial areas, offered as suggestions. Businesses can type any other area; names already
+ * used on PARTLINK are suggested too, so a cluster keeps one spelling.
+ */
+export const KNOWN_AREAS = [
+  'MIHAN, Nagpur',
+  'MIDC Hingna, Nagpur',
+  'MIDC Butibori, Nagpur',
+  'MIDC Kalmeshwar, Nagpur',
+  'MIDC Bhosari, Pimpri-Chinchwad',
+  'MIDC Chakan, Pune',
+  'MIDC Ranjangaon, Pune',
+  'MIDC Talegaon, Pune',
+  'Hadapsar Industrial Estate, Pune',
+  'MIDC Ambad, Nashik',
+  'MIDC Satpur, Nashik',
+  'MIDC Sinnar, Nashik',
+  'MIDC Waluj, Chhatrapati Sambhajinagar',
+  'MIDC Shendra, Chhatrapati Sambhajinagar',
+  'MIDC Chikalthana, Chhatrapati Sambhajinagar',
+  'TTC MIDC, Navi Mumbai',
+  'MIDC Taloja, Navi Mumbai',
+  'Wagle Industrial Estate, Thane',
+  'MIDC Tarapur, Palghar',
+  'MIDC Shiroli, Kolhapur',
+  'MIDC Gokul Shirgaon, Kolhapur',
+  'MIDC Jalgaon',
+  'MIDC Amravati',
+  'MIDC Chandrapur',
+  'Adityapur Industrial Area, Jamshedpur',
+  'Bokaro Industrial Area, Bokaro',
+  'Peenya Industrial Area, Bengaluru',
+  'Ambattur Industrial Estate, Chennai',
+  'GIDC Vatva, Ahmedabad',
+  'Okhla Industrial Area, New Delhi',
+];

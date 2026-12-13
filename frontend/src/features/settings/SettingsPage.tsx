@@ -1,7 +1,9 @@
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { UserPlus } from 'lucide-react';
+import { Copy, Send, UserPlus } from 'lucide-react';
+import { useBusinessInvitations, useInviteBusiness } from '../../api/areas';
+import { IndustrialAreaInput } from '../../components/ui/IndustrialAreaInput';
 import { changePassword, resendVerification, useMe } from '../../api/auth';
 import { ApiError } from '../../api/client';
 import { useInviteMember, useMyOrg, useRemoveMember, useUpdateOrg } from '../../api/network';
@@ -18,7 +20,7 @@ import { isIndia } from '../../lib/india';
 import { ORG_TYPE_LABEL } from '../../lib/labels';
 import { relative } from '../../lib/format';
 
-type Tab = 'organization' | 'members' | 'account';
+type Tab = 'organization' | 'members' | 'invite' | 'account';
 
 export default function SettingsPage() {
   const [params, setParams] = useSearchParams();
@@ -31,14 +33,16 @@ export default function SettingsPage() {
     <>
       <PageHeader title="Settings" subtitle="Your organization profile, team and account security." />
       <div className="tabs" role="tablist" style={{ marginBottom: 'var(--s-5)' }}>
-        {(['organization', 'members', 'account'] as Tab[]).map((t) => (
+        {(['organization', 'members', 'invite', 'account'] as Tab[]).map((t) => (
           <button key={t} type="button" role="tab" className="tab" aria-selected={tab === t} onClick={() => setParams({ tab: t }, { replace: true })}>
-            {t === 'organization' ? 'Organization' : t === 'members' ? 'Team' : 'Account'}
+            {t === 'organization' ? 'Organization' : t === 'members' ? 'Team' : t === 'invite' ? 'Invite businesses' : 'Account'}
           </button>
         ))}
       </div>
       {tab === 'account' ? (
         <AccountSettings />
+      ) : tab === 'invite' ? (
+        <InviteBusinesses />
       ) : isLoading ? (
         <LoadingBlock />
       ) : error || !org ? (
@@ -67,6 +71,7 @@ function OrgSettings({ org, canEdit }: { org: OrgProfile; canEdit: boolean }) {
     region: org.region ?? '',
     country: org.country ?? '',
     postalCode: org.postalCode ?? '',
+    industrialArea: org.industrialArea ?? '',
   });
   const [f, setF] = useState(init);
   const [loc, setLoc] = useState(org.latitude != null && org.longitude != null ? { lat: org.latitude, lng: org.longitude } : null);
@@ -98,6 +103,7 @@ function OrgSettings({ org, canEdit }: { org: OrgProfile; canEdit: boolean }) {
         region: f.region,
         country: f.country.trim(),
         postalCode: f.postalCode,
+        industrialArea: f.industrialArea,
         latitude: loc!.lat,
         longitude: loc!.lng,
       } as Partial<OrgProfile>,
@@ -146,6 +152,9 @@ function OrgSettings({ org, canEdit }: { org: OrgProfile; canEdit: boolean }) {
               <div className="form-grid">
                 <Field label="Address" className="span-all"><input className="input" value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} /></Field>
                 <AddressFields value={{ region: f.region, city: f.city, country: f.country, postalCode: f.postalCode }} onChange={patchAddress} errors={errors} />
+                <Field label="Industrial area" className="span-all" hint="The estate or MIDC your site is in. Businesses in the same area find each other first." error={errors.industrialArea}>
+                  <IndustrialAreaInput value={f.industrialArea} onChange={(v) => set('industrialArea', v)} />
+                </Field>
               </div>
               <LocationPicker value={loc} onChange={setLoc} />
               {errors.location && <span className="field__error">{errors.location}</span>}
@@ -338,6 +347,117 @@ function AccountSettings() {
           <div className="form-actions"><button type="submit" className="btn btn--primary" disabled={busy}>{busy && <span className="spinner" aria-hidden />} Change password</button></div>
         </div>
       </form>
+    </div>
+  );
+}
+
+/**
+ * Growth one industrial area at a time: share an invitation link, or have PARTLINK email a neighbouring
+ * factory, dealer or repair shop. Businesses that join through it are listed here.
+ */
+function InviteBusinesses() {
+  const { data, isLoading, error, refetch } = useBusinessInvitations();
+  const invite = useInviteBusiness();
+  const toast = useToast();
+  const [f, setF] = useState({ email: '', businessName: '', message: '' });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+
+  if (isLoading) return <LoadingBlock />;
+  if (error || !data) return <ErrorState error={error} onRetry={() => void refetch()} />;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(data.link);
+      toast.success('Invitation link copied. Share it on WhatsApp or email.');
+    } catch {
+      toast.error('Could not copy. Select the link and copy it manually.');
+    }
+  };
+  const whatsapp = `https://wa.me/?text=${encodeURIComponent(
+    `We list our spare parts on PARTLINK so nearby factories can find them when a line stops. Join us${data.industrialArea ? ` in ${data.industrialArea}` : ''}: ${data.link}`,
+  )}`;
+
+  const send = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!/^\S+@\S+\.\S+$/.test(f.email)) return setErrors({ email: 'Enter a valid email address.' });
+    setErrors({});
+    invite.mutate(
+      { email: f.email.trim(), businessName: f.businessName.trim() || undefined, message: f.message.trim() || undefined },
+      {
+        onSuccess: () => {
+          toast.success(`Invitation sent to ${f.email.trim()}.`);
+          setF({ email: '', businessName: '', message: '' });
+        },
+        onError: (err) => {
+          if (err instanceof ApiError) setErrors(err.fieldErrors());
+          toast.error(err);
+        },
+      },
+    );
+  };
+
+  return (
+    <div className="stack-lg">
+      <section className="panel">
+        <header className="panel__header"><h2 className="panel__title">Bring your neighbours onto PARTLINK</h2></header>
+        <div className="panel__body stack">
+          <p className="text-sm text-muted">
+            The more factories, dealers and repair shops {data.industrialArea ? `in ${data.industrialArea}` : 'around you'} list their spares, the faster any line in the area gets restarted, including yours.
+            Businesses that sign up through your link are placed in your industrial area.
+          </p>
+          <div className="invite-link">
+            <input className="input input--mono" value={data.link} readOnly aria-label="Your invitation link" onFocus={(e) => e.currentTarget.select()} />
+            <button type="button" className="btn" onClick={copy}><Copy /> Copy link</button>
+            <a className="btn" href={whatsapp} target="_blank" rel="noreferrer">Share on WhatsApp</a>
+          </div>
+          {!data.industrialArea && (
+            <Alert tone="info">Set your industrial area in the Organization tab so invited businesses join the right cluster.</Alert>
+          )}
+        </div>
+      </section>
+
+      <form className="panel" onSubmit={send} noValidate>
+        <header className="panel__header">
+          <h2 className="panel__title">Invite by email</h2>
+          <span className="text-sm text-muted">{data.sentToday} of {data.dailyLimit} sent today</span>
+        </header>
+        <div className="panel__body">
+          <div className="form-grid">
+            <Field label="Email" required error={errors.email}>
+              <input className="input" type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} autoComplete="off" />
+            </Field>
+            <Field label="Business name" error={errors.businessName}>
+              <input className="input" value={f.businessName} onChange={(e) => setF({ ...f, businessName: e.target.value })} />
+            </Field>
+            <Field label="Personal note" className="span-all" hint="Optional. Added to the invitation email." error={errors.message}>
+              <textarea className="textarea" rows={2} maxLength={500} value={f.message} onChange={(e) => setF({ ...f, message: e.target.value })} />
+            </Field>
+          </div>
+          <div className="form-actions">
+            <button type="submit" className="btn btn--primary" disabled={invite.isPending}>
+              {invite.isPending ? <span className="spinner" aria-hidden /> : <Send />} Send invitation
+            </button>
+          </div>
+        </div>
+      </form>
+
+      <section className="panel">
+        <header className="panel__header">
+          <h2 className="panel__title">Joined through your invitations <span className="text-muted">· {data.joined.length}</span></h2>
+        </header>
+        {data.joined.length === 0 ? (
+          <div className="panel__body"><p className="text-sm text-muted">No business has joined through your link yet.</p></div>
+        ) : (
+          <ul className="joined-list">
+            {data.joined.map((j) => (
+              <li key={j.id}>
+                <span><strong>{j.name}</strong> <span className="text-muted">· {ORG_TYPE_LABEL[j.type]}{j.city ? ` · ${j.city}` : ''}</span></span>
+                <span className="text-sm text-muted">joined {relative(j.createdAt)}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

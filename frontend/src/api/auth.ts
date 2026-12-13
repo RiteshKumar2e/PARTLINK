@@ -55,6 +55,10 @@ export interface RegisterInput {
   postalCode?: string;
   latitude: number;
   longitude: number;
+  /** e.g. "MIDC Hingna, Nagpur". */
+  industrialArea?: string;
+  /** Id of the business whose invitation link was used. */
+  referralCode?: string;
 }
 
 export function useRegister() {

@@ -9,7 +9,7 @@ import { noContent, ok, paged } from '../../lib/http.js';
 import { optionalText, pageQuery, parse } from '../../lib/validate.js';
 import { recentAudit, recordAudit } from '../audit/audit.service.js';
 import { notifyOrgs } from '../notifications/notifications.service.js';
-import { emailChannel, whatsappChannel } from '../notifications/channels.js';
+import { emailChannel, textChannel } from '../notifications/channels.js';
 import { platformAnalytics } from '../analytics/analytics.service.js';
 import { listProcurements } from '../procurements/procurements.service.js';
 
@@ -21,7 +21,7 @@ const like_ = (s: string) => `%${s.toLowerCase().replace(/[%_]/g, '')}%`;
 adminRouter.get('/overview', async (_req, res) => {
   ok(res, {
     ...(await platformAnalytics()),
-    channels: [emailChannel, whatsappChannel].map((c) => ({ name: c.name, enabled: c.enabled, status: c.status })),
+    channels: [emailChannel, textChannel].map((c) => ({ name: c.name, enabled: c.enabled, status: c.status })),
   });
 });
 
@@ -67,6 +67,7 @@ adminRouter.get('/organizations', async (req, res) => {
       registrationNumber: r.org.registrationNumber,
       city: r.org.city,
       country: r.org.country,
+      industrialArea: r.org.industrialArea,
       contactEmail: r.org.contactEmail,
       isDemo: r.org.isDemo,
       suspended: Boolean(r.org.suspendedAt),

@@ -1,7 +1,7 @@
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { useCallback, useState, useRef } from 'react';
 import { HoneypotField } from '../../components/ui/HoneypotField';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { Factory, Truck, Wrench } from 'lucide-react';
 import { useRegister, type RegisterInput } from '../../api/auth';
 import { ApiError } from '../../api/client';
@@ -11,6 +11,8 @@ import { isIndia } from '../../lib/india';
 import { LocationPicker } from '../../components/map/NetworkMap';
 import { useToast } from '../../components/ui/Toast';
 import { AuthLayout } from './AuthLayout';
+import { useInviter } from '../../api/areas';
+import { IndustrialAreaInput } from '../../components/ui/IndustrialAreaInput';
 
 const TYPES = [
   { value: 'factory', label: 'Factory', icon: Factory, desc: 'Buy parts urgently, list surplus spares' },
@@ -18,9 +20,13 @@ const TYPES = [
   { value: 'repair_shop', label: 'Repair shop', icon: Wrench, desc: 'Sell new, used and refurbished parts' },
 ] as const;
 
-type Form = Omit<RegisterInput, 'latitude' | 'longitude'> & { location: { lat: number; lng: number } | null };
+type Form = Omit<RegisterInput, 'latitude' | 'longitude' | 'industrialArea'> & { industrialArea: string; location: { lat: number; lng: number } | null };
 
 export default function RegisterPage() {
+  // Invitation links from a neighbouring business carry ?ref=<their id>&area=<their industrial area>.
+  const [params] = useSearchParams();
+  const ref = params.get('ref');
+  const { data: inviter } = useInviter(ref);
   const [step, setStep] = useState<1 | 2 | 3>(1);
   const [f, setF] = useState<Form>({
     organizationName: '',
@@ -35,6 +41,7 @@ export default function RegisterPage() {
     region: '',
     country: 'India',
     postalCode: '',
+    industrialArea: params.get('area') ?? '',
     location: null,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -65,9 +72,16 @@ export default function RegisterPage() {
   const trap = useRef<HTMLInputElement>(null);
   const submit = () => {
     if (!validateStep(3) || !f.location) return;
-    const { location, ...rest } = f;
+    const { location, industrialArea, ...rest } = f;
     register.mutate(
-      { ...rest, latitude: location.lat, longitude: location.lng, company_url: trap.current?.value },
+      {
+        ...rest,
+        industrialArea: industrialArea.trim() || undefined,
+        referralCode: inviter && ref ? ref : undefined,
+        latitude: location.lat,
+        longitude: location.lng,
+        company_url: trap.current?.value,
+      },
       {
         onSuccess: (me) => {
           if (me.devVerificationUrl) console.info('[dev] verification link:', me.devVerificationUrl);
@@ -107,6 +121,11 @@ export default function RegisterPage() {
         }}
       >
         <HoneypotField ref={trap} />
+        {inviter && (
+          <div className="invite-banner" role="status">
+            <strong>{inviter.name}</strong> invited you to PARTLINK{inviter.industrialArea ? <> in {inviter.industrialArea}</> : null}. Businesses in the same area find each other’s spare parts first.
+          </div>
+        )}
         {register.error && !(register.error instanceof ApiError && register.error.code === 'VALIDATION_FAILED') && (
           <div className="form-error-banner" role="alert">{register.error.message}</div>
         )}
@@ -146,6 +165,13 @@ export default function RegisterPage() {
                 onChange={patchAddress}
                 errors={errors}
               />
+              <Field
+                label="Industrial area"
+                className="span-all"
+                hint="The estate or MIDC your site is in. Nearby businesses in the same area see your parts first."
+              >
+                <IndustrialAreaInput value={f.industrialArea} onChange={(v) => set('industrialArea', v)} />
+              </Field>
             </div>
             <div className="field">
               <span className="field__label">Site on the map <span className="req">*</span></span>
