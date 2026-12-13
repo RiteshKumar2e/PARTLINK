@@ -32,6 +32,8 @@ export default function SuppliersPage() {
   };
 
   const orgs = data?.organizations ?? [];
+  // The PARTLINK admin organization has no site: it sees the whole network, without radius or distances.
+  const wholeNetwork = data != null && data.origin == null;
   const points: MapPoint[] = useMemo(
     () =>
       orgs
@@ -41,7 +43,7 @@ export default function SuppliersPage() {
           lat: o.latitude,
           lng: o.longitude,
           label: o.name,
-          sublabel: `${ORG_TYPE_LABEL[o.type]} · ${o.listings} listing${o.listings === 1 ? '' : 's'} · ${km(o.distanceKm)}`,
+          sublabel: `${ORG_TYPE_LABEL[o.type]} · ${o.listings} listing${o.listings === 1 ? '' : 's'}${o.distanceKm != null ? ` · ${km(o.distanceKm)}` : ''}`,
           verified: o.verificationStatus === 'verified',
           highlighted: o.id === active,
         })),
@@ -50,15 +52,24 @@ export default function SuppliersPage() {
 
   return (
     <>
-      <PageHeader title="Supplier network" subtitle="Organizations with network-visible stock around your site. Distances are straight-line from your registered location." />
+      <PageHeader
+        title={wholeNetwork ? 'Network map' : 'Supplier network'}
+        subtitle={
+          wholeNetwork
+            ? 'Every organization on PARTLINK, at its registered location.'
+            : 'Organizations with network-visible stock around your site. Distances are straight-line from your registered location.'
+        }
+      />
       <div className="table-toolbar">
         <form className="input-group" role="search" onSubmit={(e) => { e.preventDefault(); set('q', text.trim() || undefined); }}>
           <input className="input" placeholder="Part name, number or manufacturer" value={text} onChange={(e) => setText(e.target.value)} onBlur={() => set('q', text.trim() || undefined)} aria-label="Filter by stocked part" />
           <Search aria-hidden />
         </form>
-        <select className="select" value={radiusKm} onChange={(e) => set('radius', e.target.value)} aria-label="Radius">
-          {RADII.map((r) => <option key={r} value={r}>Within {r} km</option>)}
-        </select>
+        {!wholeNetwork && (
+          <select className="select" value={radiusKm} onChange={(e) => set('radius', e.target.value)} aria-label="Radius">
+            {RADII.map((r) => <option key={r} value={r}>Within {r} km</option>)}
+          </select>
+        )}
         <select className="select" value={category ?? ''} onChange={(e) => set('category', e.target.value || undefined)} aria-label="Category">
           <option value="">All categories</option>
           {CATEGORIES.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
@@ -82,7 +93,7 @@ export default function SuppliersPage() {
         <div className="network-layout">
           <div className="network-map panel">
             <NetworkMap
-              origin={data ? { lat: data.origin.lat, lng: data.origin.lng, label: data.origin.name } : null}
+              origin={data?.origin ? { lat: data.origin.lat, lng: data.origin.lng, label: data.origin.name } : null}
               radiusKm={radiusKm}
               points={points}
               onSelect={(id) => {
@@ -92,7 +103,7 @@ export default function SuppliersPage() {
               height={560}
             />
             <div className="map-legend">
-              <span><i className="map-pin map-pin--origin" /> Your site</span>
+              {!wholeNetwork && <span><i className="map-pin map-pin--origin" /> Your site</span>}
               <span><i className="map-pin map-pin--verified" /> Verified</span>
               <span><i className="map-pin map-pin--unverified" /> Unverified</span>
             </div>
@@ -100,10 +111,10 @@ export default function SuppliersPage() {
           <div className="network-list panel" aria-busy={isFetching}>
             <header className="panel__header">
               <h2 className="panel__title">{orgs.length} organization{orgs.length === 1 ? '' : 's'}</h2>
-              <span className="text-sm text-muted">nearest first</span>
+              <span className="text-sm text-muted">{wholeNetwork ? 'A to Z' : 'nearest first'}</span>
             </header>
             {orgs.length === 0 ? (
-              <EmptyState icon={<MapPin />} title="No organizations found">Widen the radius or clear the filters.</EmptyState>
+              <EmptyState icon={<MapPin />} title="No organizations found">{wholeNetwork ? 'Clear the filters.' : 'Widen the radius or clear the filters.'}</EmptyState>
             ) : (
               <ul className="org-list">
                 {orgs.map((o) => (

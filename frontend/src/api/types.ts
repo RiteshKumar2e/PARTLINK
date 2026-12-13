@@ -322,7 +322,8 @@ export interface OrgProfile {
 }
 
 export interface NetworkOrg extends Omit<OrgProfile, 'members'> {
-  distanceKm: number;
+  /** Null when the viewer has no location (the PARTLINK admin organization). */
+  distanceKm: number | null;
   listings: number;
   unitsFree: number;
   lastStockVerifiedAt: string | null;

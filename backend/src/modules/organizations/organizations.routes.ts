@@ -163,9 +163,10 @@ const networkQuery = z.object({
 organizationsRouter.get('/network', requirePermission('network.view'), requireVerifiedAccess, async (req, res) => {
   const q = parse(networkQuery, req.query);
   const { org } = auth(req);
-  if (org.latitude == null || org.longitude == null) throw badRequest('Set your organization location in Settings to discover nearby suppliers.');
-  const origin = { lat: org.latitude, lng: org.longitude };
-  const bb = boundingBox(origin, q.radiusKm);
+  // Without a location (the PARTLINK admin organization, for example) there is no "nearby": list the whole
+  // network instead, with no distances.
+  const origin = org.latitude != null && org.longitude != null ? { lat: org.latitude, lng: org.longitude } : null;
+  const bb = origin ? boundingBox(origin, q.radiusKm) : null;
 
   const itemFilter = and(
     eq(inventoryItems.organizationId, organizations.id),
@@ -196,8 +197,8 @@ organizationsRouter.get('/network', requirePermission('network.view'), requireVe
         ne(organizations.id, org.id),
         ne(organizations.type, 'platform'),
         isNull(organizations.suspendedAt),
-        sql`${organizations.latitude} between ${bb.minLat} and ${bb.maxLat}`,
-        sql`${organizations.longitude} between ${bb.minLng} and ${bb.maxLng}`,
+        bb ? sql`${organizations.latitude} between ${bb.minLat} and ${bb.maxLat}` : undefined,
+        bb ? sql`${organizations.longitude} between ${bb.minLng} and ${bb.maxLng}` : undefined,
         q.type ? eq(organizations.type, q.type) : undefined,
         q.verifiedOnly === 'true' ? eq(organizations.verificationStatus, 'verified') : undefined,
       ),
@@ -207,15 +208,18 @@ organizationsRouter.get('/network', requirePermission('network.view'), requireVe
   const filtered = rows
     .map((r) => ({
       ...serializeOrg(r.org),
-      distanceKm: Math.round(distanceKm(origin, { lat: r.org.latitude!, lng: r.org.longitude! }) * 10) / 10,
+      distanceKm:
+        origin && r.org.latitude != null && r.org.longitude != null
+          ? Math.round(distanceKm(origin, { lat: r.org.latitude, lng: r.org.longitude }) * 10) / 10
+          : null,
       listings: r.listings,
       unitsFree: Number(r.units),
       lastStockVerifiedAt: r.lastVerifiedAt ? new Date(Number(r.lastVerifiedAt)) : null,
     }))
-    .filter((r) => r.distanceKm <= q.radiusKm && (!(q.category || q.q) || r.listings > 0))
-    .sort((a, b) => a.distanceKm - b.distanceKm);
+    .filter((r) => (r.distanceKm == null ? !origin : r.distanceKm <= q.radiusKm) && (!(q.category || q.q) || r.listings > 0))
+    .sort((a, b) => (origin ? (a.distanceKm ?? 0) - (b.distanceKm ?? 0) : a.name.localeCompare(b.name)));
 
-  ok(res, { origin: { ...origin, name: org.name }, radiusKm: q.radiusKm, organizations: filtered });
+  ok(res, { origin: origin ? { ...origin, name: org.name } : null, radiusKm: origin ? q.radiusKm : null, organizations: filtered });
 });
 
 organizationsRouter.get('/:id', requirePermission('network.view'), requireVerifiedAccess, async (req, res) => {

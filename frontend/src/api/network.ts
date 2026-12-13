@@ -26,7 +26,7 @@ export function useAnalytics(enabled = true) {
 export function useNetwork(params: { radiusKm: number; category?: string; q?: string; type?: string; verifiedOnly?: 'true' }) {
   return useQuery({
     queryKey: ['network', params],
-    queryFn: () => api<{ origin: { lat: number; lng: number; name: string }; radiusKm: number; organizations: NetworkOrg[] }>('/organizations/network', { query: params }),
+    queryFn: () => api<{ origin: { lat: number; lng: number; name: string } | null; radiusKm: number | null; organizations: NetworkOrg[] }>('/organizations/network', { query: params }),
   });
 }
 
