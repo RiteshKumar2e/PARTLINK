@@ -1,10 +1,10 @@
 import { PasswordInput } from '../../components/ui/PasswordInput';
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
-import { Copy, Send, UserPlus } from 'lucide-react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Copy, Send, Trash2, UserPlus } from 'lucide-react';
 import { useBusinessInvitations, useInviteBusiness } from '../../api/areas';
 import { IndustrialAreaInput } from '../../components/ui/IndustrialAreaInput';
-import { changePassword, resendVerification, useMe } from '../../api/auth';
+import { changePassword, resendVerification, useDeleteAccount, useMe } from '../../api/auth';
 import { ApiError } from '../../api/client';
 import { useInviteMember, useMyOrg, useRemoveMember, useUpdateOrg } from '../../api/network';
 import type { OrgProfile } from '../../api/types';
@@ -347,7 +347,95 @@ function AccountSettings() {
           <div className="form-actions"><button type="submit" className="btn btn--primary" disabled={busy}>{busy && <span className="spinner" aria-hidden />} Change password</button></div>
         </div>
       </form>
+      <DeleteAccount />
     </div>
+  );
+}
+
+const DELETE_WORD = 'DELETE';
+
+/** Self-service account deletion for every role. Asks for the password and a typed confirmation. */
+function DeleteAccount() {
+  const { data: me } = useMe();
+  const org = useMyOrg();
+  const del = useDeleteAccount();
+  const toast = useToast();
+  const navigate = useNavigate();
+  const [open, setOpen] = useState(false);
+  const [password, setPassword] = useState('');
+  const [word, setWord] = useState('');
+  const [error, setError] = useState<string | null>(null);
+
+  const orgName = me?.organization.name ?? 'your organization';
+  const othersActive = (org.data?.members ?? []).filter((m) => m.id !== me?.user.id && !m.disabled);
+  const soleMember = org.data ? othersActive.length === 0 : false;
+  const lastAdmin = me?.user.memberRole === 'admin' && othersActive.length > 0 && !othersActive.some((m) => m.memberRole === 'admin');
+
+  const close = () => { setOpen(false); setPassword(''); setWord(''); setError(null); };
+
+  const submit = async () => {
+    if (!password) return setError('Enter your password.');
+    if (word.trim().toUpperCase() !== DELETE_WORD) return setError(`Type ${DELETE_WORD} to confirm.`);
+    setError(null);
+    try {
+      const out = await del.mutateAsync(password);
+      navigate('/', { replace: true });
+      toast.success(
+        out.kind === 'organization_deleted' ? `Your account and ${orgName} were deleted.`
+          : out.kind === 'organization_closed' ? `Your account was deleted and ${orgName} was closed.`
+          : out.promotedName ? `Your account was deleted. ${out.promotedName} is now the admin.`
+          : 'Your account was deleted.',
+      );
+    } catch (err) {
+      setError((err as Error).message);
+    }
+  };
+
+  return (
+    <section className="panel panel--danger">
+      <header className="panel__header"><h2 className="panel__title">Delete account</h2></header>
+      <div className="panel__body stack">
+        <p className="text-sm">
+          Permanently deletes your login. This cannot be undone. You can sign up again later with the same email.
+        </p>
+        {soleMember ? (
+          <p className="text-sm text-muted">
+            You are the only member of <strong>{orgName}</strong>, so the organization is deleted too: its listings, requests and quotations.
+            If it has deals with other businesses, it is closed and hidden from the network instead, so their records stay intact.
+          </p>
+        ) : (
+          <p className="text-sm text-muted">
+            Only your account is removed. <strong>{orgName}</strong> and its data stay with your team.
+            {lastAdmin && ` You are its only admin, so ${othersActive[0]?.fullName ?? 'the longest-standing member'} will become admin.`}
+          </p>
+        )}
+        <div><button type="button" className="btn btn--danger" onClick={() => setOpen(true)}><Trash2 size={16} aria-hidden /> Delete my account</button></div>
+      </div>
+      <Dialog
+        open={open}
+        onClose={close}
+        title="Delete your account?"
+        footer={
+          <>
+            <button type="button" className="btn" onClick={close} disabled={del.isPending}>Cancel</button>
+            <button type="button" className="btn btn--danger-solid" onClick={submit} disabled={del.isPending}>
+              {del.isPending && <span className="spinner" aria-hidden />} Delete permanently
+            </button>
+          </>
+        }
+      >
+        <form className="stack" onSubmit={(e) => { e.preventDefault(); void submit(); }} noValidate>
+          {error && <Alert tone="danger">{error}</Alert>}
+          <Field label="Your password" required>
+            <PasswordInput autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+          </Field>
+          <Field label={`Type ${DELETE_WORD} to confirm`} required>
+            <input className="input" value={word} onChange={(e) => setWord(e.target.value)} autoComplete="off" spellCheck={false} />
+          </Field>
+          <button type="submit" hidden aria-hidden tabIndex={-1} />
+        </form>
+      </Dialog>
+    </section>
   );
 }
 

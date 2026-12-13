@@ -10,6 +10,7 @@ import { parse } from '../../lib/validate.js';
 import { AppError, badRequest } from '../../lib/errors.js';
 import { changePasswordSchema, emailSchema, loginSchema, registerSchema, resetSchema, tokenSchema } from './auth.schemas.js';
 import * as svc from './auth.service.js';
+import { deleteAccount } from './delete-account.js';
 import { z } from 'zod';
 import { honeypot } from '../../middleware/honeypot.js';
 
@@ -103,6 +104,15 @@ authRouter.post('/reset-password', authLimiter, async (req, res) => {
   const { token, password } = parse(resetSchema, req.body);
   await svc.resetPassword(token, password);
   noContent(res);
+});
+
+/** Permanently deletes the signed-in account (any role). Asks for the password again. */
+authRouter.post('/delete-account', authLimiter, requireAuth, async (req, res) => {
+  const { password } = parse(z.object({ password: z.string().min(1, 'Enter your password.').max(200) }), req.body);
+  const a = auth(req);
+  const outcome = await deleteAccount(a.user, a.org, password);
+  res.clearCookie(SESSION_COOKIE, { path: '/' });
+  ok(res, outcome);
 });
 
 authRouter.post('/change-password', authLimiter, requireAuth, async (req, res) => {

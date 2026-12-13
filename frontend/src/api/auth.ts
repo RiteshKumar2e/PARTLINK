@@ -87,6 +87,24 @@ export function useLogout() {
   });
 }
 
+export type DeleteAccountOutcome =
+  | { kind: 'member_removed'; promotedName: string | null }
+  | { kind: 'organization_deleted' }
+  | { kind: 'organization_closed' };
+
+/** Permanently deletes the signed-in account; on success the local session is cleared like a logout. */
+export function useDeleteAccount() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (password: string) => api<DeleteAccountOutcome>('/auth/delete-account', { body: { password } }),
+    onSuccess: () => {
+      signedOutAt = Date.now();
+      qc.setQueryData(meKey, null);
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== meKey[0] });
+    },
+  });
+}
+
 export const verifyEmail = (token: string) => api<void>('/auth/verify-email', { body: { token } });
 export const resendVerification = () => api<{ sent: boolean; devVerificationUrl?: string }>('/auth/resend-verification', { method: 'POST' });
 export const forgotPassword = ({ email, company_url }: { email: string; company_url?: string }) =>
