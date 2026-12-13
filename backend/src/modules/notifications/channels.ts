@@ -1,5 +1,5 @@
 import nodemailer, { type Transporter } from 'nodemailer';
-import { env } from '../../config/env.js';
+import { env, isProd } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
 
 export interface OutboundMessage {
@@ -93,4 +93,26 @@ export function deliverEmail(message: OutboundMessage): void {
     logger.error({ to: message.to, subject: message.subject, err: err instanceof Error ? err.message : err }, 'Email delivery failed'),
   );
   keepAlive(work);
+}
+
+/** True when emails actually leave the server (SMTP), false when they are only written to the log. */
+export const emailIsDelivered = emailChannel instanceof SmtpEmailChannel;
+if (isProd && !emailIsDelivered) {
+  logger.warn('Emails are NOT being delivered: set EMAIL_DRIVER=smtp and the SMTP_* variables.');
+}
+
+/**
+ * Sends now and waits for the mail server to accept the message. Used for sign-up, verification,
+ * password reset and invitation emails, which the user is actively waiting for: the response is sent
+ * only after the email is out, so a serverless instance cannot freeze before delivery.
+ * Returns false when the email could not be delivered (never throws).
+ */
+export async function sendEmailNow(message: OutboundMessage): Promise<boolean> {
+  try {
+    await emailChannel.send(message);
+    return emailIsDelivered || !isProd;
+  } catch (err) {
+    logger.error({ to: message.to, subject: message.subject, err: err instanceof Error ? err.message : err }, 'Email delivery failed');
+    return false;
+  }
 }

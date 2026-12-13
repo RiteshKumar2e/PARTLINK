@@ -20,7 +20,7 @@ import {
   Flag,
   Users,
 } from 'lucide-react';
-import { resendVerification, useLogout, useMe } from '../../api/auth';
+import { useLogout, useMe, useResendVerification } from '../../api/auth';
 import { useNotifications } from '../../api/network';
 import type { Me, Permission } from '../../api/types';
 import { Logo } from '../../components/brand/Logo';
@@ -86,6 +86,7 @@ export function AppShell() {
   const toast = useToast();
   const { data: notes } = useNotifications(true);
   const [search, setSearch] = useState('');
+  const resendMut = useResendVerification();
 
   useEffect(() => setOpen(false), [loc.pathname]);
   useEffect(() => {
@@ -106,15 +107,14 @@ export function AppShell() {
     });
   };
 
-  const resend = async () => {
-    try {
-      const r = await resendVerification();
-      toast.success('Verification email sent. Check your inbox.');
-      if (r.devVerificationUrl) console.info('[dev] verification link:', r.devVerificationUrl);
-    } catch (e) {
-      toast.error(e);
-    }
-  };
+  const resend = () =>
+    resendMut.mutate(undefined, {
+      onSuccess: (r) => {
+        toast.success(`Verification email sent to ${me.user.email}. Check your inbox.`);
+        if (r.devVerificationUrl) console.info('[dev] verification link:', r.devVerificationUrl);
+      },
+      onError: (e) => toast.error(e),
+    });
 
   return (
     <div className={`shell${open ? ' nav-open' : ''}${collapsed ? ' nav-collapsed' : ''}`}>
@@ -210,7 +210,9 @@ export function AppShell() {
         {!me.user.emailVerified && (
           <div className="verify-banner" role="status">
             <span>Verify your email address to start using PARTLINK. We sent a link to {me.user.email}.</span>
-            <button type="button" className="link-btn" onClick={resend}>Resend verification email</button>
+            <button type="button" className="link-btn" onClick={resend} disabled={resendMut.isPending}>
+              {resendMut.isPending ? 'Sending…' : 'Resend verification email'}
+            </button>
           </div>
         )}
         <main id="main" className="content" tabIndex={-1}>

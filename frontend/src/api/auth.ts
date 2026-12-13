@@ -90,3 +90,8 @@ export const forgotPassword = ({ email, company_url }: { email: string; company_
 export const resetPassword = (token: string, password: string) => api<void>('/auth/reset-password', { body: { token, password } });
 export const changePassword = (currentPassword: string, newPassword: string) =>
   api<void>('/auth/change-password', { body: { currentPassword, newPassword } });
+
+/** Resends the verification email; the server answers once the email has actually been sent. */
+export function useResendVerification() {
+  return useMutation({ mutationFn: resendVerification });
+}

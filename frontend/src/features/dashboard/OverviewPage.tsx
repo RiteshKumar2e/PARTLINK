@@ -1,6 +1,6 @@
 import { Link, Navigate } from 'react-router-dom';
 import { ArrowRight, Check, ClipboardList, Lock, Mail, Plus, Receipt, Search, Upload } from 'lucide-react';
-import { resendVerification, useMe } from '../../api/auth';
+import { useMe, useResendVerification } from '../../api/auth';
 import { useToast } from '../../components/ui/Toast';
 import { isLocked } from '../../lib/access';
 import type { Me } from '../../api/types';
@@ -58,14 +58,12 @@ export default function OverviewPage() {
 /** Shown instead of the dashboard until the email address is verified. */
 function VerificationSteps({ me, first }: { me: Me; first: string }) {
   const toast = useToast();
-  const resend = async () => {
-    try {
-      await resendVerification();
-      toast.success('Verification email sent. Check your inbox.');
-    } catch (e) {
-      toast.error(e);
-    }
-  };
+  const resendMut = useResendVerification();
+  const resend = () =>
+    resendMut.mutate(undefined, {
+      onSuccess: () => toast.success(`Verification email sent to ${me.user.email}. Check your inbox.`),
+      onError: (e) => toast.error(e),
+    });
   const steps: { title: string; text: React.ReactNode; state: 'done' | 'current' | 'waiting' }[] = [
     { title: 'Account created', text: `${me.organization.name} is registered on PARTLINK.`, state: 'done' },
     {
@@ -73,7 +71,9 @@ function VerificationSteps({ me, first }: { me: Me; first: string }) {
       text: (
         <>
           Open the link we sent to {me.user.email}. Not there? Check spam, or{' '}
-          <button type="button" className="link-btn" onClick={resend}>resend the verification email</button>.
+          <button type="button" className="link-btn" onClick={resend} disabled={resendMut.isPending}>
+            {resendMut.isPending ? 'sending…' : 'resend the verification email'}
+          </button>.
         </>
       ),
       state: 'current',

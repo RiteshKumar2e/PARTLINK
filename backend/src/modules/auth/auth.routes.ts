@@ -87,7 +87,7 @@ authRouter.post('/verify-email', authLimiter, async (req, res) => {
 authRouter.post('/resend-verification', authLimiter, requireAuth, async (req, res) => {
   const { user } = auth(req);
   if (user.emailVerifiedAt) throw badRequest('Your email address is already verified.');
-  const devVerificationUrl = await svc.sendVerificationEmail(user);
+  const devVerificationUrl = await svc.sendVerificationEmail(user, { required: true });
   ok(res, { sent: true, devVerificationUrl });
 });
 

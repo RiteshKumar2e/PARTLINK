@@ -3,10 +3,10 @@ import { and, eq, gt, isNull } from 'drizzle-orm';
 import { db } from '../../db/client.js';
 import { authTokens, organizations, sessions, users, type Organization, type User } from '../../db/schema.js';
 import { env, isProd, isTest } from '../../config/env.js';
-import { badRequest, conflict, unauthenticated } from '../../lib/errors.js';
+import { AppError, badRequest, conflict, unauthenticated } from '../../lib/errors.js';
 import { hashToken, newId, newToken } from '../../lib/ids.js';
 import { addDays } from '../../lib/time.js';
-import { deliverEmail } from '../notifications/channels.js';
+import { emailIsDelivered, sendEmailNow } from '../notifications/channels.js';
 import { renderEmail } from '../notifications/email-template.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { permissionsFor } from '../permissions.js';
@@ -71,10 +71,20 @@ async function issueToken(userId: string, purpose: 'verify_email' | 'reset_passw
   return token;
 }
 
-export async function sendVerificationEmail(user: Pick<User, 'id' | 'email' | 'fullName'>): Promise<string | undefined> {
+/** Thrown when an email the user asked for (resend, invite) could not be sent. */
+const emailFailed = () =>
+  new AppError(
+    'INTERNAL',
+    emailIsDelivered ? 'We could not send the email right now. Please try again in a minute.' : 'Email sending is not set up on the server yet.',
+  );
+
+export async function sendVerificationEmail(
+  user: Pick<User, 'id' | 'email' | 'fullName'>,
+  opts: { required?: boolean } = {},
+): Promise<string | undefined> {
   const token = await issueToken(user.id, 'verify_email', 48);
   const url = `${env.APP_URL}/verify-email?token=${token}`;
-  deliverEmail({
+  const sent = await sendEmailNow({
     to: user.email,
     subject: 'Verify your PARTLINK email address',
     ...renderEmail({
@@ -88,16 +98,18 @@ export async function sendVerificationEmail(user: Pick<User, 'id' | 'email' | 'f
       note: 'This link expires in 48 hours. If you did not create a PARTLINK account, you can ignore this email.',
     }),
   });
+  if (!sent && opts.required) throw emailFailed();
   return exposeDevLinks ? url : undefined;
 }
 
 export async function sendPasswordSetupEmail(
   user: Pick<User, 'id' | 'email' | 'fullName'>,
   reason: 'reset' | 'invite',
+  opts: { required?: boolean } = {},
 ): Promise<string | undefined> {
   const token = await issueToken(user.id, 'reset_password', reason === 'invite' ? 72 : 1);
   const url = `${env.APP_URL}/reset-password?token=${token}`;
-  deliverEmail({
+  const sent = await sendEmailNow({
     to: user.email,
     subject: reason === 'invite' ? 'You have been invited to PARTLINK' : 'Reset your PARTLINK password',
     ...renderEmail(
@@ -120,6 +132,7 @@ export async function sendPasswordSetupEmail(
           },
     ),
   });
+  if (!sent && opts.required) throw emailFailed();
   return exposeDevLinks ? url : undefined;
 }
 
