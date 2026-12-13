@@ -26,7 +26,7 @@ export default function ResetPasswordPage() {
       ) : (
         <form className="stack" onSubmit={(e) => { e.preventDefault(); if (!mismatch) m.mutate(); }}>
           {m.error && <div className="form-error-banner" role="alert">{m.error.message}</div>}
-          <Field label="New password" required hint="At least 10 characters, with letters and numbers.">
+          <Field label="New password" required hint="At least 6 characters, with letters and numbers.">
             <PasswordInput value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" autoFocus />
           </Field>
           <Field label="Confirm password" required error={mismatch ? 'Passwords do not match.' : undefined}>

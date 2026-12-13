@@ -281,7 +281,7 @@ function AccountSettings() {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (!cur) errs.currentPassword = 'Enter your current password.';
-    if (next.length < 10) errs.newPassword = 'Use at least 10 characters.';
+    if (next.length < 6 || !/[A-Za-z]/.test(next) || !/\d/.test(next)) errs.newPassword = 'At least 6 characters, with letters and numbers.';
     if (next !== confirm) errs.confirm = 'Passwords do not match.';
     setErrors(errs);
     if (Object.keys(errs).length) return;
@@ -332,7 +332,7 @@ function AccountSettings() {
         <header className="panel__header"><h2 className="panel__title">Change password</h2></header>
         <div className="panel__body stack">
           <Field label="Current password" required error={errors.currentPassword}><PasswordInput autoComplete="current-password" value={cur} onChange={(e) => setCur(e.target.value)} /></Field>
-          <Field label="New password" required error={errors.newPassword} hint="At least 10 characters."><PasswordInput autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
+          <Field label="New password" required error={errors.newPassword} hint="At least 6 characters, with letters and numbers."><PasswordInput autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} /></Field>
           <Field label="Confirm new password" required error={errors.confirm}><PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} /></Field>
           <div className="form-actions"><button type="submit" className="btn btn--primary" disabled={busy}>{busy && <span className="spinner" aria-hidden />} Change password</button></div>
         </div>

@@ -52,7 +52,7 @@ export default function RegisterPage() {
     if (s === 3) {
       if (f.fullName.trim().length < 2) e.fullName = 'Your name is required.';
       if (!/^\S+@\S+\.\S+$/.test(f.email)) e.email = 'Enter a valid email address.';
-      if (f.password.length < 10 || !/[A-Za-z]/.test(f.password) || !/\d/.test(f.password)) e.password = 'At least 10 characters, with letters and numbers.';
+      if (f.password.length < 6 || !/[A-Za-z]/.test(f.password) || !/\d/.test(f.password)) e.password = 'At least 6 characters, with letters and numbers.';
     }
     setErrors(e);
     return Object.keys(e).length === 0;
@@ -175,7 +175,7 @@ export default function RegisterPage() {
             <Field label="Work email" required error={errors.email} className="span-all">
               <input className="input" type="email" value={f.email} onChange={(e) => set('email', e.target.value)} autoComplete="email" />
             </Field>
-            <Field label="Password" required error={errors.password} hint="At least 10 characters, with letters and numbers." className="span-all">
+            <Field label="Password" required error={errors.password} hint="At least 6 characters, with letters and numbers." className="span-all">
               <PasswordInput value={f.password} onChange={(e) => set('password', e.target.value)} autoComplete="new-password" />
             </Field>
           </div>
