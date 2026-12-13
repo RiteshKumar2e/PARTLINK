@@ -1,0 +1,10 @@
+import { eq } from 'drizzle-orm';
+import { db, client } from './db/client.ts';
+import { users } from './db/schema.ts';
+import { sendVerificationEmail } from './modules/auth/auth.service.ts';
+import { emailChannel } from './modules/notifications/channels.ts';
+console.log('channel:', emailChannel.status);
+const u = (await db.select().from(users).where(eq(users.email, 'ritesh90359@gmail.com')))[0]!;
+await sendVerificationEmail(u);
+await new Promise((r) => setTimeout(r, 15000));
+client.close(); process.exit(0);

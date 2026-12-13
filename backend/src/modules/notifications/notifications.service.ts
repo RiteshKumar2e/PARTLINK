@@ -4,6 +4,7 @@ import { notifications, users } from '../../db/schema.js';
 import { newId } from '../../lib/ids.js';
 import { env } from '../../config/env.js';
 import { deliverEmail } from './channels.js';
+import { renderEmail } from './email-template.js';
 
 export type NotificationType =
   | 'request.matched'
@@ -50,7 +51,13 @@ export async function notifyOrgs(conn: DbOrTx, orgIds: string[], input: NotifyIn
       deliverEmail({
         to: m.email,
         subject: `PARTLINK · ${input.title}`,
-        text: `${input.title}\n\n${input.body ?? ''}\n\n${input.link ? env.APP_URL + input.link : env.APP_URL}`,
+        ...renderEmail({
+          preheader: input.body ?? input.title,
+          heading: input.title,
+          paragraphs: input.body ? [input.body] : [],
+          action: { label: 'Open in PARTLINK', url: input.link ? env.APP_URL + input.link : env.APP_URL },
+          note: 'You receive these emails for urgent activity involving your organization.',
+        }),
       });
     }
   }

@@ -6,6 +6,8 @@ export interface OutboundMessage {
   to: string;
   subject: string;
   text: string;
+  /** Rich version (see email-template.ts); the text stays as the fallback. */
+  html?: string;
 }
 
 export interface NotificationChannel {
@@ -33,10 +35,14 @@ class SmtpEmailChannel implements NotificationChannel {
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
     secure: env.SMTP_PORT === 465,
-    auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+    auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS ?? env.SMTP_PASSWORD } : undefined,
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
   async send(m: OutboundMessage): Promise<void> {
-    await this.transporter.sendMail({ from: env.EMAIL_FROM, to: m.to, subject: m.subject, text: m.text });
+    const info = await this.transporter.sendMail({ from: env.EMAIL_FROM, to: m.to, subject: m.subject, text: m.text, html: m.html });
+    logger.info({ to: m.to, subject: m.subject, id: info.messageId }, 'Email sent');
   }
 }
 
@@ -69,7 +75,22 @@ function buildEmail(): NotificationChannel {
 export const emailChannel = buildEmail();
 export const whatsappChannel = new WhatsAppChannel();
 
+/**
+ * On Vercel a function is frozen once it has answered, which would drop an email still being sent.
+ * Vercel exposes waitUntil on this request context (it is what @vercel/functions uses); elsewhere it is
+ * absent and the promise simply runs on in the long-lived server process.
+ */
+function keepAlive(work: Promise<unknown>): void {
+  const ctx = (globalThis as Record<symbol, { get?: () => { waitUntil?: (p: Promise<unknown>) => void } | undefined } | undefined>)[
+    Symbol.for('@vercel/request-context')
+  ];
+  ctx?.get?.()?.waitUntil?.(work);
+}
+
 /** Fire-and-forget delivery: an email outage must never fail the business transaction. */
 export function deliverEmail(message: OutboundMessage): void {
-  emailChannel.send(message).catch((err: unknown) => logger.error({ err, to: message.to }, 'Email delivery failed'));
+  const work = emailChannel.send(message).catch((err: unknown) =>
+    logger.error({ to: message.to, subject: message.subject, err: err instanceof Error ? err.message : err }, 'Email delivery failed'),
+  );
+  keepAlive(work);
 }

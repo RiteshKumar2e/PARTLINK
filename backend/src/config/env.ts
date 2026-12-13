@@ -48,6 +48,7 @@ const schema = z.object({
   SMTP_PORT: z.coerce.number().int().positive().default(587),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
+  SMTP_PASSWORD: z.string().optional(), // accepted as another name for SMTP_PASS
   WHATSAPP_ENABLED: bool,
 });
 

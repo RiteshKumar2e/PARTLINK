@@ -7,6 +7,7 @@ import { badRequest, conflict, unauthenticated } from '../../lib/errors.js';
 import { hashToken, newId, newToken } from '../../lib/ids.js';
 import { addDays } from '../../lib/time.js';
 import { deliverEmail } from '../notifications/channels.js';
+import { renderEmail } from '../notifications/email-template.js';
 import { recordAudit } from '../audit/audit.service.js';
 import { permissionsFor } from '../permissions.js';
 import type { z } from 'zod';
@@ -63,7 +64,16 @@ export async function sendVerificationEmail(user: Pick<User, 'id' | 'email' | 'f
   deliverEmail({
     to: user.email,
     subject: 'Verify your PARTLINK email address',
-    text: `Hello ${user.fullName},\n\nConfirm your email address to start using PARTLINK:\n${url}\n\nThis link expires in 48 hours.`,
+    ...renderEmail({
+      preheader: 'Confirm your email to start creating requests and sending quotations.',
+      heading: 'Confirm your email address',
+      greeting: `Hello ${user.fullName},`,
+      paragraphs: [
+        'Thanks for joining PARTLINK. Confirm this is your email address to create spare-part requests, submit quotations and receive urgent alerts.',
+      ],
+      action: { label: 'Verify email address', url },
+      note: 'This link expires in 48 hours. If you did not create a PARTLINK account, you can ignore this email.',
+    }),
   });
   return exposeDevLinks ? url : undefined;
 }
@@ -77,10 +87,25 @@ export async function sendPasswordSetupEmail(
   deliverEmail({
     to: user.email,
     subject: reason === 'invite' ? 'You have been invited to PARTLINK' : 'Reset your PARTLINK password',
-    text:
+    ...renderEmail(
       reason === 'invite'
-        ? `Hello ${user.fullName},\n\nYou have been added to an organization on PARTLINK. Set your password:\n${url}`
-        : `Hello ${user.fullName},\n\nReset your password using the link below (valid for 1 hour):\n${url}\n\nIf you did not request this, ignore this email.`,
+        ? {
+            preheader: 'Your team added you to PARTLINK. Set a password to sign in.',
+            heading: 'You have been invited to PARTLINK',
+            greeting: `Hello ${user.fullName},`,
+            paragraphs: ['A colleague added you to their organization on PARTLINK, the network for finding industrial spare parts fast. Set a password to activate your account.'],
+            action: { label: 'Set your password', url },
+            note: 'This link expires in 72 hours.',
+          }
+        : {
+            preheader: 'Use this link within 1 hour to choose a new password.',
+            heading: 'Reset your password',
+            greeting: `Hello ${user.fullName},`,
+            paragraphs: ['We received a request to reset the password for your PARTLINK account.'],
+            action: { label: 'Choose a new password', url },
+            note: 'This link expires in 1 hour. If you did not ask for a reset, ignore this email: your password stays the same.',
+          },
+    ),
   });
   return exposeDevLinks ? url : undefined;
 }
