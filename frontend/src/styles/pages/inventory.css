@@ -63,4 +63,4 @@
 /* Import sources: spreadsheet upload beside the paper-register photo scan */
 .import-sources { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: var(--s-4); }
 .import-sources .dropzone { height: 100%; }
-.dropzone--scan { background: var(--green-50, var(--surface)); }
+.dropzone--scan { background-color: var(--green-50); }
