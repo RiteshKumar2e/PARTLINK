@@ -11,3 +11,6 @@ export const hashToken = (token: string): string => createHash('sha256').update(
 /** Human-readable reference such as REQ-7F3K2A for requests and transactions. */
 export const shortRef = (prefix: string): string =>
   `${prefix}-${randomBytes(4).toString('hex').toUpperCase().slice(0, 6)}`;
+
+/** Public code printed on a part's QR label, e.g. PL-3FA92C1B (8 hex digits, about 4 billion values). */
+export const newPartCode = (): string => `PL-${randomBytes(4).toString('hex').toUpperCase()}`;

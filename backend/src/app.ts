@@ -5,7 +5,9 @@ import cookieParser from 'cookie-parser';
 import { pinoHttp } from 'pino-http';
 import { env, isProd, isTest, enforceHttps } from './config/env.js';
 import { logger } from './lib/logger.js';
-import { client } from './db/client.js';
+import { eq } from 'drizzle-orm';
+import { client, db } from './db/client.js';
+import { inventoryImages } from './db/schema.js';
 import { loadSession } from './middleware/auth.js';
 import { CLIENT_HEADER, requireClientHeader } from './middleware/csrf.js';
 import { apiLimiter } from './middleware/rateLimit.js';
@@ -74,6 +76,22 @@ export function createApp() {
     } catch {
       res.status(503).json({ status: 'degraded', database: 'unreachable' });
     }
+  });
+
+  // Part photos are stored in the database; serve them from there. Names are server-generated and
+  // never reused, so the response can be cached for a long time.
+  app.get('/uploads/inventory/:file', async (req, res, next) => {
+    const rows = await db
+      .select({ mime: inventoryImages.mimeType, data: inventoryImages.data })
+      .from(inventoryImages)
+      .where(eq(inventoryImages.fileName, req.params.file))
+      .limit(1);
+    const img = rows[0];
+    if (!img?.data) return next(); // older uploads still on disk: handled by the static route below
+    res.setHeader('Content-Type', img.mime);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.end(img.data);
   });
 
   // Uploaded images: server-generated names only, served with nosniff and long caching.

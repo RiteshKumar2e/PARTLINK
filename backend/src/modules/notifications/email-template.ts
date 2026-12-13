@@ -57,13 +57,12 @@ export function renderEmail(c: EmailContent): { html: string; text: string } {
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};">
   <tr><td align="center" style="padding:32px 16px;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;">
-      <tr><td style="padding:0 4px 20px;">
-        <table role="presentation" cellpadding="0" cellspacing="0"><tr>
-          <td style="width:14px;height:14px;background:${C.green};border-radius:3px;font-size:0;line-height:0;">&nbsp;</td>
-          <td style="padding-left:10px;font:700 16px/1 ${FONT};letter-spacing:0.14em;color:${C.ink};">PARTLINK</td>
-        </tr></table>
+      <tr><td style="background:${C.ink};border-radius:10px 10px 0 0;padding:20px 28px;">
+        <a href="${esc(env.APP_URL)}" target="_blank" style="text-decoration:none;">
+          <img src="${esc(`${env.APP_URL}/brand/email-logo.png`)}" width="149" height="24" alt="PARTLINK" style="display:block;border:0;outline:none;height:24px;width:149px;font:700 16px/24px ${FONT};letter-spacing:0.14em;color:#FFFFFF;">
+        </a>
       </td></tr>
-      <tr><td style="background:${C.card};border:1px solid ${C.line};border-radius:10px;padding:32px 28px;">
+      <tr><td style="background:${C.card};border:1px solid ${C.line};border-top:0;border-radius:0 0 10px 10px;padding:32px 28px;">
         <h1 style="margin:0 0 20px;font:600 22px/1.3 ${FONT};color:${C.ink};">${esc(c.heading)}</h1>
         ${c.greeting ? p(c.greeting) : ''}
         ${c.paragraphs.map(p).join('\n        ')}

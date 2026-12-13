@@ -10,7 +10,7 @@ import {
 } from '../../db/schema.js';
 import { env } from '../../config/env.js';
 import { conflict, notFound } from '../../lib/errors.js';
-import { newId } from '../../lib/ids.js';
+import { newId, newPartCode } from '../../lib/ids.js';
 import { daysAgo } from '../../lib/time.js';
 import { normalizeManufacturer, normalizePartNumber } from '../matching/normalize.js';
 import { normalizeSpec, type SpecInput } from '../matching/specs.js';
@@ -69,6 +69,7 @@ export function buildItemValues(input: ItemInput, actor: Actor) {
   const base = { quantityAvailable: input.quantityAvailable, quantityReserved: 0, lastVerifiedAt };
   return {
     id: newId(),
+    code: newPartCode(),
     organizationId: actor.orgId,
     name: input.name,
     manufacturer: input.manufacturer,
@@ -203,7 +204,12 @@ async function specsAndImages(ids: string[]) {
   if (!ids.length) return { specs: new Map(), images: new Map() } as const;
   const [specs, images] = await Promise.all([
     db.select().from(inventorySpecs).where(inArray(inventorySpecs.itemId, ids)),
-    db.select().from(inventoryImages).where(inArray(inventoryImages.itemId, ids)).orderBy(inventoryImages.createdAt),
+    // Image bytes are not needed for listing: select only the metadata.
+    db
+      .select({ id: inventoryImages.id, itemId: inventoryImages.itemId, fileName: inventoryImages.fileName })
+      .from(inventoryImages)
+      .where(inArray(inventoryImages.itemId, ids))
+      .orderBy(inventoryImages.createdAt),
   ]);
   const s = new Map<string, typeof specs>();
   const i = new Map<string, typeof images>();
@@ -215,10 +221,11 @@ async function specsAndImages(ids: string[]) {
 export function serializeItem(
   item: InventoryItem,
   specs: (typeof inventorySpecs.$inferSelect)[] = [],
-  images: (typeof inventoryImages.$inferSelect)[] = [],
+  images: { id: string; fileName: string }[] = [],
 ) {
   return {
     id: item.id,
+    code: item.code,
     name: item.name,
     manufacturer: item.manufacturer,
     partNumber: item.partNumber,

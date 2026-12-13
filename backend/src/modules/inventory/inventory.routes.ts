@@ -14,7 +14,7 @@ import { CATEGORIES } from './categories.js';
 import { itemInputSchema, itemUpdateSchema, listQuerySchema, reportSchema, currencySchema } from './inventory.schemas.js';
 import * as svc from './inventory.service.js';
 import { IMPORT_FIELDS, MAX_IMPORT_ROWS, commitImport, parseFile, suggestMapping, validateRows } from './import.service.js';
-import { deleteImageFile, imageUpload, spreadsheetUpload, storeImage } from './images.js';
+import { deleteImageFile, imageUpload, prepareImage, spreadsheetUpload } from './images.js';
 
 export const inventoryRouter = Router();
 inventoryRouter.use(requireAuth);
@@ -121,13 +121,14 @@ inventoryRouter.post(
     if (!req.file) throw badRequest('Attach an image in the "image" field.');
     const [existing] = await db.select({ n: count() }).from(inventoryImages).where(eq(inventoryImages.itemId, req.params.id));
     if ((existing?.n ?? 0) >= MAX_IMAGES) throw conflict(`A listing can have at most ${MAX_IMAGES} images.`);
-    const stored = await storeImage(req.file.buffer);
+    const stored = prepareImage(req.file.buffer);
     await db.insert(inventoryImages).values({
       id: newId(),
       itemId: req.params.id,
       fileName: stored.fileName,
       mimeType: stored.mime,
       sizeBytes: stored.size,
+      data: req.file.buffer,
     });
     ok(res, await svc.getOwnItem(req.params.id, a.orgId), 201);
   },

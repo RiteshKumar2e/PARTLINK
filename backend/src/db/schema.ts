@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { sqliteTable, text, integer, real, index, uniqueIndex, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
+import { sqliteTable, text, integer, real, blob, index, uniqueIndex, type AnySQLiteColumn } from 'drizzle-orm/sqlite-core';
 
 /* ------------------------------------------------------------------ */
 /* Enumerations (kept as const tuples so API validation can reuse them) */
@@ -158,6 +158,8 @@ export const inventoryItems = sqliteTable(
     status: text('status', { enum: STOCK_STATUSES }).notNull().default('pending_verification'),
     visibility: text('visibility', { enum: VISIBILITIES }).notNull().default('network'),
     storageLocation: text('storage_location'),
+    /** Short public code printed on the part's QR label (e.g. PL-7KX4Q2A); scanning it opens /p/<code>. */
+    code: text('code'),
     lastVerifiedAt: integer('last_verified_at', { mode: 'timestamp_ms' }),
     archivedAt: integer('archived_at', { mode: 'timestamp_ms' }),
     createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
@@ -169,6 +171,7 @@ export const inventoryItems = sqliteTable(
     index('inv_pn_idx').on(t.partNumberNormalized),
     index('inv_category_idx').on(t.category, t.status),
     index('inv_visibility_idx').on(t.visibility, t.archivedAt),
+    uniqueIndex('inv_code_uq').on(t.code),
   ],
 );
 
@@ -201,9 +204,11 @@ export const inventoryImages = sqliteTable(
     fileName: text('file_name').notNull(),
     mimeType: text('mime_type').notNull(),
     sizeBytes: integer('size_bytes').notNull(),
+    /** The image itself, kept in Turso so photos survive hosting without a persistent disk (Vercel). */
+    data: blob('data', { mode: 'buffer' }),
     createdAt: createdAt(),
   },
-  (t) => [index('inv_images_item_idx').on(t.itemId)],
+  (t) => [index('inv_images_item_idx').on(t.itemId), index('inv_images_file_idx').on(t.fileName)],
 );
 
 /* ------------------------------ Requests ---------------------------- */

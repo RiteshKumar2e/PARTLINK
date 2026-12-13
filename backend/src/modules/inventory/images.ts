@@ -30,14 +30,20 @@ function sniffImage(buf: Buffer): { mime: string; ext: string } | null {
   return null;
 }
 
-export async function storeImage(buf: Buffer): Promise<{ fileName: string; mime: string; size: number }> {
+/**
+ * Validates an uploaded image and names it. The bytes are stored in the database by the caller
+ * (inventory_images.data), so photos persist on hosts without a permanent disk such as Vercel.
+ */
+export function prepareImage(buf: Buffer): { fileName: string; mime: string; size: number } {
   const kind = sniffImage(buf);
   if (!kind) throw new AppError('UNSUPPORTED_MEDIA', 'Only JPEG, PNG or WebP images are accepted.');
-  await fs.mkdir(inventoryDir, { recursive: true });
   const fileName = `${newId()}.${kind.ext}`; // server-generated name: no path traversal possible
-  await fs.writeFile(path.join(inventoryDir, fileName), buf, { flag: 'wx' });
   return { fileName, mime: kind.mime, size: buf.length };
 }
+
+/** Images uploaded before they were kept in the database still live on disk. */
+export const legacyImagePath = (fileName: string) =>
+  /^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(fileName) ? path.join(inventoryDir, fileName) : null;
 
 export async function deleteImageFile(fileName: string): Promise<void> {
   if (!/^[0-9a-f-]{36}\.(jpg|png|webp)$/.test(fileName)) return;
