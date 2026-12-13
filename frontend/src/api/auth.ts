@@ -16,7 +16,7 @@ export function useMe() {
     queryKey: meKey,
     queryFn: async () => {
       try {
-        return await api<Me>('/auth/me');
+        return await api<Me | null>('/auth/me');
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return null;
         throw e;

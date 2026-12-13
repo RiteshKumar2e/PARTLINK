@@ -58,7 +58,9 @@ authRouter.post('/logout', async (req, res) => {
   noContent(res);
 });
 
-authRouter.get('/me', requireAuth, (req, res) => {
+// Anonymous visitors get 200 with null (not 401): checking whether anyone is signed in is not an error,
+// and a 401 here would show up as a red console error on every public page.
+authRouter.get('/me', (req, res, next) => (req.auth ? requireAuth(req, res, next) : ok(res, null)), (req, res) => {
   const { user, org } = auth(req);
   ok(res, svc.serializeMe(user, org));
 });

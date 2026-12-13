@@ -69,7 +69,7 @@ describe('authentication', () => {
     expect((await a.post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(200);
     expect((await a.get('/api/auth/me')).status).toBe(200);
     expect((await a.post('/api/auth/logout')).status).toBe(204);
-    expect((await a.get('/api/auth/me')).status).toBe(401);
+    expect((await a.get('/api/auth/me')).body.data).toBeNull();
   });
 
   it('requires the client header on state-changing requests (CSRF defence)', async () => {
@@ -100,7 +100,7 @@ describe('authentication', () => {
     const token = new URL(fp.body.data.devResetUrl).searchParams.get('token');
     const newPassword = testPassword();
     expect((await agent().post('/api/auth/reset-password').send({ token, password: newPassword })).status).toBe(204);
-    expect((await a.get('/api/auth/me')).status).toBe(401); // old session revoked
+    expect((await a.get('/api/auth/me')).body.data).toBeNull(); // old session revoked
     expect((await agent().post('/api/auth/login').send({ email, password: PASSWORD })).status).toBe(401);
     expect((await agent().post('/api/auth/login').send({ email, password: newPassword })).status).toBe(200);
   });
