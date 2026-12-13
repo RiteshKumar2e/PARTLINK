@@ -78,7 +78,7 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 - Accessible colour contrast (WCAG AA) and alt text throughout
 
 **Notifications and analytics**
-- In-app notifications, with email (SMTP) for urgent matches and workflow events
+- In-app notifications, with email (Brevo) for urgent matches and workflow events
 - Analytics label each metric as measured or estimated and state how it was calculated
 
 ## Tech stack
@@ -179,8 +179,8 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` |  | Image storage directory and upload size limit |
 | `STOCK_STALE_DAYS` |  | Days after which a listing's stock counts as unconfirmed. Default `14` |
 | `DOWNTIME_BASELINE_HOURS` |  | Assumed conventional sourcing time for the *estimated* downtime-avoided metric |
-| `EMAIL_DRIVER` |  | `log` (development) or `smtp` |
-| `EMAIL_FROM`, `SMTP_*` |  | SMTP settings, used when `EMAIL_DRIVER=smtp` |
+| `BREVO_API_KEY` |  | Brevo API key; without it emails are only written to the log |
+| `EMAIL_FROM` |  | Sender, e.g. `PARTLINK <alerts@yourdomain.com>`; must be a verified sender in Brevo |
 | `TURSO_TEST_DATABASE_URL`, `TURSO_TEST_AUTH_TOKEN` |  | A separate database for integration tests |
 
 ### Frontend (`frontend/.env`)
@@ -233,7 +233,7 @@ cd backend && npm test
 
 **API**
 1. On the server, run `npm ci`, `npm run build`, `npm run db:migrate`, then `npm start`.
-2. Set `NODE_ENV=production`, `COOKIE_SECURE=true` and `EMAIL_DRIVER=smtp`, and set `CORS_ORIGINS` and `APP_URL` to the public frontend origin.
+2. Set `NODE_ENV=production`, `COOKIE_SECURE=true`, `BREVO_API_KEY` and `EMAIL_FROM`, and set `CORS_ORIGINS` and `APP_URL` to the public frontend origin.
 3. Mount persistent storage at `UPLOAD_DIR`.
 
 Sessions are stored in the database, so you can run several API instances behind a load balancer.

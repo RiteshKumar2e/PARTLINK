@@ -23,8 +23,8 @@ const DUMMY_HASH = '$2b$10$MKq0837F/fikpmTIn075/e20QtYlm49/vEODXmG52XfWd.WBiV3n6
 export const hashPassword = (pw: string) => bcrypt.hash(pw, BCRYPT_COST);
 export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
 
-/** In non-production with the log email driver, expose links so local testing works without SMTP. */
-const exposeDevLinks = !isProd && env.EMAIL_DRIVER === 'log';
+/** In non-production without a mail provider, expose links so local testing works without Brevo. */
+const exposeDevLinks = !isProd && !emailIsDelivered;
 
 export interface SessionResult {
   token: string;

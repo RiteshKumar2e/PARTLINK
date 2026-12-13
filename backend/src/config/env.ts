@@ -42,13 +42,10 @@ const schema = z.object({
   MAX_UPLOAD_MB: z.coerce.number().positive().default(5),
   STOCK_STALE_DAYS: z.coerce.number().int().positive().default(14),
   DOWNTIME_BASELINE_HOURS: z.coerce.number().positive().default(72),
-  EMAIL_DRIVER: z.enum(['log', 'smtp']).default('log'),
-  EMAIL_FROM: z.string().default('PARTLINK <no-reply@partlink.local>'),
-  SMTP_HOST: z.string().optional(),
-  SMTP_PORT: z.coerce.number().int().positive().default(587),
-  SMTP_USER: z.string().optional(),
-  SMTP_PASS: z.string().optional(),
-  SMTP_PASSWORD: z.string().optional(), // accepted as another name for SMTP_PASS
+  /** Brevo transactional email. Without the key (or a sender), emails are only written to the log. */
+  BREVO_API_KEY: z.string().optional(),
+  /** Sender, e.g. "PARTLINK <alerts@yourdomain.com>"; the address must be a verified sender in Brevo. */
+  EMAIL_FROM: z.string().optional(),
   WHATSAPP_ENABLED: bool,
   // WhatsApp / SMS alerts for urgent requests, through Twilio. Without these, alerts go by email only.
   TWILIO_ACCOUNT_SID: z.string().optional(),

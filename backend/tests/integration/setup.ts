@@ -26,7 +26,7 @@ process.env.TURSO_AUTH_TOKEN = testToken;
 const dir = path.join(os.tmpdir(), 'partlink-tests', randomUUID());
 fs.mkdirSync(dir, { recursive: true });
 process.env.UPLOAD_DIR = path.join(dir, 'uploads');
-process.env.EMAIL_DRIVER = 'log';
+process.env.BREVO_API_KEY = ''; // tests never send real email
 process.env.APP_URL = 'http://localhost:5173';
 process.env.CORS_ORIGINS = 'http://localhost:5173';
 

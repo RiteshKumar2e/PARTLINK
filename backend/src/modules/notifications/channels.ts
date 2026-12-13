@@ -1,4 +1,3 @@
-import nodemailer, { type Transporter } from 'nodemailer';
 import { env, isProd } from '../../config/env.js';
 import { logger } from '../../lib/logger.js';
 
@@ -24,45 +23,57 @@ const clean = (v: string | undefined): string | undefined => {
   return t ? t : undefined;
 };
 
-const smtpUser = clean(env.SMTP_USER);
-const smtp = {
-  user: smtpUser,
-  pass: clean(env.SMTP_PASS) ?? clean(env.SMTP_PASSWORD),
-  // Gmail is what PARTLINK uses; its host can be inferred from the address.
-  host: clean(env.SMTP_HOST) ?? (smtpUser && /@(gmail|googlemail)\.com$/i.test(smtpUser) ? 'smtp.gmail.com' : undefined),
-  port: env.SMTP_PORT,
-  // Gmail only sends as the signed-in account, so default the sender to it.
-  from: clean(env.EMAIL_FROM && !env.EMAIL_FROM.includes('partlink.local') ? env.EMAIL_FROM : undefined) ?? (smtpUser ? `PARTLINK <${smtpUser}>` : env.EMAIL_FROM),
+/** "PARTLINK <alerts@example.com>" or a bare address → Brevo's { name, email } sender. */
+function parseSender(raw: string | undefined): { name: string; email: string } | null {
+  const v = clean(raw);
+  if (!v) return null;
+  const m = v.match(/^\s*"?([^"<]*?)"?\s*<([^>]+)>\s*$/);
+  const email = (m?.[2] ?? v).trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.endsWith('.local')) return null;
+  return { name: (m?.[1] ?? '').trim() || 'PARTLINK', email };
+}
+
+const brevo = {
+  apiKey: clean(env.BREVO_API_KEY),
+  sender: parseSender(env.EMAIL_FROM),
   get missing(): string[] {
-    return [!this.host && 'SMTP_HOST', !this.user && 'SMTP_USER', !this.pass && 'SMTP_PASS'].filter(Boolean) as string[];
+    return [!this.apiKey && 'BREVO_API_KEY', !this.sender && 'EMAIL_FROM'].filter(Boolean) as string[];
   },
 };
 
 class LogEmailChannel implements NotificationChannel {
   readonly name = 'email' as const;
   readonly enabled = true;
-  readonly status = 'Log driver: emails are written to the server log, not delivered.';
+  readonly status = `Not delivering: emails are only written to the server log (missing ${brevo.missing.join(', ')}).`;
   async send(m: OutboundMessage): Promise<void> {
     logger.info({ to: m.to, subject: m.subject, text: m.text }, '[email:log] outbound email');
   }
 }
 
-class SmtpEmailChannel implements NotificationChannel {
+/** Brevo transactional email API: https://developers.brevo.com/reference/sendtransacemail */
+class BrevoEmailChannel implements NotificationChannel {
   readonly name = 'email' as const;
   readonly enabled = true;
-  readonly status = `SMTP via ${smtp.host ?? 'unknown host'}`;
-  private transporter: Transporter = nodemailer.createTransport({
-    host: smtp.host,
-    port: smtp.port,
-    secure: smtp.port === 465,
-    auth: { user: smtp.user!, pass: smtp.pass! },
-    connectionTimeout: 10_000,
-    greetingTimeout: 10_000,
-    socketTimeout: 20_000,
-  });
+  readonly status = `Brevo, sending as ${brevo.sender!.email}`;
   async send(m: OutboundMessage): Promise<void> {
-    const info = await this.transporter.sendMail({ from: smtp.from, to: m.to, subject: m.subject, text: m.text, html: m.html });
-    logger.info({ to: m.to, subject: m.subject, id: info.messageId }, 'Email sent');
+    const res = await fetch('https://api.brevo.com/v3/smtp/email', {
+      method: 'POST',
+      headers: { 'api-key': brevo.apiKey!, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: brevo.sender,
+        to: [{ email: m.to }],
+        subject: m.subject,
+        textContent: m.text,
+        ...(m.html ? { htmlContent: m.html } : {}),
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!res.ok) {
+      const detail = (await res.json().catch(() => null)) as { code?: string; message?: string } | null;
+      throw new Error(`Brevo ${res.status}: ${detail?.message ?? res.statusText}`);
+    }
+    const body = (await res.json().catch(() => null)) as { messageId?: string } | null;
+    logger.info({ to: m.to, subject: m.subject, id: body?.messageId }, 'Email sent');
   }
 }
 
@@ -129,14 +140,8 @@ class TextAlertChannel implements NotificationChannel {
 }
 
 function buildEmail(): NotificationChannel {
-  // SMTP is used whenever the credentials are present, unless EMAIL_DRIVER=log is set explicitly. A missing
-  // EMAIL_DRIVER or SMTP_HOST (easy to forget in the hosting dashboard) must not silently stop all email.
-  if (process.env.EMAIL_DRIVER?.trim() === 'log') return new LogEmailChannel();
-  if (smtp.missing.length === 0) return new SmtpEmailChannel();
-  if (env.EMAIL_DRIVER === 'smtp' || smtp.user || smtp.pass) {
-    logger.warn({ missing: smtp.missing }, 'SMTP is not fully configured; emails are only logged');
-  }
-  return new LogEmailChannel();
+  // Brevo is used whenever its key and a sender are set; otherwise emails are only logged.
+  return brevo.missing.length === 0 ? new BrevoEmailChannel() : new LogEmailChannel();
 }
 
 export const emailChannel = buildEmail();
@@ -162,10 +167,10 @@ export function deliverEmail(message: OutboundMessage): void {
   keepAlive(work);
 }
 
-/** True when emails actually leave the server (SMTP), false when they are only written to the log. */
-export const emailIsDelivered = emailChannel instanceof SmtpEmailChannel;
+/** True when emails actually leave the server (Brevo), false when they are only written to the log. */
+export const emailIsDelivered = emailChannel instanceof BrevoEmailChannel;
 if (isProd && !emailIsDelivered) {
-  logger.warn('Emails are NOT being delivered: set EMAIL_DRIVER=smtp and the SMTP_* variables.');
+  logger.warn({ missing: brevo.missing }, 'Emails are NOT being delivered: set BREVO_API_KEY and EMAIL_FROM.');
 }
 
 /**
@@ -184,13 +189,10 @@ export async function sendEmailNow(message: OutboundMessage): Promise<boolean> {
   }
 }
 
-/** Non-secret email setup summary for /api/health: the driver in use and the names of missing settings. */
+/** Non-secret email setup summary for /api/health: the provider in use and the names of missing settings. */
 export const emailHealth = {
-  driver: emailIsDelivered ? 'smtp' : 'log',
-  ...(emailIsDelivered ? {} : { missing: smtp.missing }),
-  ...(!emailIsDelivered && process.env.EMAIL_DRIVER?.trim() === 'log'
-    ? { reason: 'EMAIL_DRIVER=log is set, so emails are only logged. Remove it or set it to smtp.' }
-    : {}),
+  driver: emailIsDelivered ? 'brevo' : 'log',
+  ...(emailIsDelivered ? {} : { missing: brevo.missing }),
 };
 
 /** Fire-and-forget WhatsApp/SMS alert; a failure is logged and never fails the business action. */
