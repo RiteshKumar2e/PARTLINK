@@ -188,6 +188,9 @@ export async function sendEmailNow(message: OutboundMessage): Promise<boolean> {
 export const emailHealth = {
   driver: emailIsDelivered ? 'smtp' : 'log',
   ...(emailIsDelivered ? {} : { missing: smtp.missing }),
+  ...(!emailIsDelivered && process.env.EMAIL_DRIVER?.trim() === 'log'
+    ? { reason: 'EMAIL_DRIVER=log is set, so emails are only logged. Remove it or set it to smtp.' }
+    : {}),
 };
 
 /** Fire-and-forget WhatsApp/SMS alert; a failure is logged and never fails the business action. */
