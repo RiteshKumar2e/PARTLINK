@@ -1,5 +1,5 @@
 import { PasswordInput } from '../../components/ui/PasswordInput';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { UserPlus } from 'lucide-react';
 import { changePassword, resendVerification, useMe } from '../../api/auth';
@@ -13,6 +13,8 @@ import { Field } from '../../components/ui/Field';
 import { LocationPicker } from '../../components/map/NetworkMap';
 import { Alert, ErrorState, LoadingBlock } from '../../components/ui/States';
 import { useToast } from '../../components/ui/Toast';
+import { AddressFields, type Address } from '../../components/ui/AddressFields';
+import { isIndia } from '../../lib/india';
 import { ORG_TYPE_LABEL } from '../../lib/labels';
 import { relative } from '../../lib/format';
 
@@ -71,11 +73,13 @@ function OrgSettings({ org, canEdit }: { org: OrgProfile; canEdit: boolean }) {
   const [errors, setErrors] = useState<Record<string, string>>({});
   useEffect(() => { setF(init()); setLoc(org.latitude != null && org.longitude != null ? { lat: org.latitude, lng: org.longitude } : null); }, [org]); // eslint-disable-line react-hooks/exhaustive-deps
   const set = (k: keyof ReturnType<typeof init>, v: string) => setF((x) => ({ ...x, [k]: v }));
+  const patchAddress = useCallback((p: Partial<Address>) => setF((x) => ({ ...x, ...p })), []);
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
     const errs: Record<string, string> = {};
     if (f.name.trim().length < 2) errs.name = 'Organization name is required.';
+    if (isIndia(f.country) && !f.region.trim()) errs.region = 'Select your state.';
     if (!f.city.trim()) errs.city = 'City is required.';
     if (f.country.trim().length < 2) errs.country = 'Country is required.';
     if (!loc) errs.location = 'Place your site on the map.';
@@ -141,10 +145,7 @@ function OrgSettings({ org, canEdit }: { org: OrgProfile; canEdit: boolean }) {
             <div className="stack">
               <div className="form-grid">
                 <Field label="Address" className="span-all"><input className="input" value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} /></Field>
-                <Field label="City" required error={errors.city}><input className="input" value={f.city} onChange={(e) => set('city', e.target.value)} /></Field>
-                <Field label="State / region"><input className="input" value={f.region} onChange={(e) => set('region', e.target.value)} /></Field>
-                <Field label="Country" required error={errors.country}><input className="input" value={f.country} onChange={(e) => set('country', e.target.value)} /></Field>
-                <Field label="Postal code"><input className="input" value={f.postalCode} onChange={(e) => set('postalCode', e.target.value)} /></Field>
+                <AddressFields value={{ region: f.region, city: f.city, country: f.country, postalCode: f.postalCode }} onChange={patchAddress} errors={errors} />
               </div>
               <LocationPicker value={loc} onChange={setLoc} />
               {errors.location && <span className="field__error">{errors.location}</span>}

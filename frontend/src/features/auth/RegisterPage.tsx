@@ -1,11 +1,13 @@
 import { PasswordInput } from '../../components/ui/PasswordInput';
-import { useState, useRef } from 'react';
+import { useCallback, useState, useRef } from 'react';
 import { HoneypotField } from '../../components/ui/HoneypotField';
 import { Link, useNavigate } from 'react-router-dom';
 import { Factory, Truck, Wrench } from 'lucide-react';
 import { useRegister, type RegisterInput } from '../../api/auth';
 import { ApiError } from '../../api/client';
 import { Field } from '../../components/ui/Field';
+import { AddressFields, type Address } from '../../components/ui/AddressFields';
+import { isIndia } from '../../lib/india';
 import { LocationPicker } from '../../components/map/NetworkMap';
 import { useToast } from '../../components/ui/Toast';
 import { AuthLayout } from './AuthLayout';
@@ -40,11 +42,13 @@ export default function RegisterPage() {
   const nav = useNavigate();
   const toast = useToast();
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
+  const patchAddress = useCallback((p: Partial<Address>) => setF((x) => ({ ...x, ...p })), []);
 
   const validateStep = (s: number): boolean => {
     const e: Record<string, string> = {};
     if (s === 1 && f.organizationName.trim().length < 2) e.organizationName = 'Organization name is required.';
     if (s === 2) {
+      if (isIndia(f.country) && !f.region?.trim()) e.region = 'Select your state.';
       if (!f.city.trim()) e.city = 'City is required.';
       if (f.country.trim().length < 2) e.country = 'Country is required.';
       if (!f.location) e.location = 'Click the map to mark your site. It is used to calculate distances to suppliers.';
@@ -74,7 +78,7 @@ export default function RegisterPage() {
           if (err instanceof ApiError) {
             const fe = err.fieldErrors();
             setErrors(fe);
-            if (fe.city || fe.country || fe.latitude) setStep(2);
+            if (fe.city || fe.region || fe.postalCode || fe.country || fe.latitude) setStep(2);
             else if (fe.organizationName) setStep(1);
           }
         },
@@ -137,18 +141,11 @@ export default function RegisterPage() {
               <Field label="Street address" className="span-all">
                 <input className="input" value={f.addressLine} onChange={(e) => set('addressLine', e.target.value)} autoComplete="street-address" />
               </Field>
-              <Field label="City / industrial area" required error={errors.city}>
-                <input className="input" value={f.city} onChange={(e) => set('city', e.target.value)} autoComplete="address-level2" />
-              </Field>
-              <Field label="State / region">
-                <input className="input" value={f.region} onChange={(e) => set('region', e.target.value)} autoComplete="address-level1" />
-              </Field>
-              <Field label="Country" required error={errors.country}>
-                <input className="input" value={f.country} onChange={(e) => set('country', e.target.value)} autoComplete="country-name" />
-              </Field>
-              <Field label="Postal code">
-                <input className="input" value={f.postalCode} onChange={(e) => set('postalCode', e.target.value)} autoComplete="postal-code" />
-              </Field>
+              <AddressFields
+                value={{ region: f.region ?? '', city: f.city, country: f.country, postalCode: f.postalCode ?? '' }}
+                onChange={patchAddress}
+                errors={errors}
+              />
             </div>
             <div className="field">
               <span className="field__label">Site on the map <span className="req">*</span></span>

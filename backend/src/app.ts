@@ -21,6 +21,7 @@ import { procurementsRouter } from './modules/procurements/procurements.routes.j
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { analyticsRouter } from './modules/analytics/analytics.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
+import { geoRouter } from './modules/geo/geo.routes.js';
 import { requireHttps } from './middleware/https.js';
 
 export function createApp() {
@@ -99,6 +100,7 @@ export function createApp() {
   api.use('/notifications', notificationsRouter);
   api.use('/analytics', analyticsRouter);
   api.use('/admin', adminRouter);
+  api.use('/geo', geoRouter);
   app.use('/api', api);
 
   app.use(notFoundHandler);
