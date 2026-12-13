@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { ImagePlus, RefreshCw, Trash2, X } from 'lucide-react';
 import { uploadItemImage, useArchiveItem, useDeleteImage, useInventoryItem, useSaveItem, useUploadImage, useVerifyStock, type ItemInput } from '../../api/inventory';
@@ -248,16 +248,28 @@ function ImagesSection({ item }: { item: InventoryItem }) {
   const toast = useToast();
   const input = useRef<HTMLInputElement>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
   useEffect(() => setError(null), [item.images.length]);
-  const onFile = (file: File | undefined) => {
-    if (!file) return;
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) return setError('Use a JPEG, PNG or WebP image.');
-    if (file.size > 5 * 1024 * 1024) return setError('Images must be 5 MB or smaller.');
-    upload.mutate(file, { onSuccess: () => toast.success('Photo added.'), onError: (e) => setError(e.message) });
+  const onFiles = async (list: FileList | null) => {
+    const files = [...(list ?? [])].slice(0, 6 - item.images.length);
+    if (!files.length) return;
+    setBusy(true);
+    setError(null);
+    let added = 0;
+    for (const file of files) {
+      try {
+        await upload.mutateAsync(await preparePhoto(file));
+        added += 1;
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'A photo could not be uploaded.');
+      }
+    }
+    setBusy(false);
+    if (added) toast.success(added > 1 ? `${added} photos added.` : 'Photo added.');
   };
   return (
     <section className="form-section">
-      <div className="form-section__intro"><h2>Photos</h2><p>Up to 6 JPEG, PNG or WebP images, 5 MB each. Photograph the part number marking where possible.</p></div>
+      <div className="form-section__intro"><h2>Photos</h2><p>Up to 6 photos (JPEG, PNG or WebP). Large phone photos are resized automatically. Photograph the part number marking where possible.</p></div>
       <div className="stack">
         {error && <Alert tone="danger">{error}</Alert>}
         <div className="image-grid">
@@ -268,13 +280,63 @@ function ImagesSection({ item }: { item: InventoryItem }) {
             </figure>
           ))}
           {item.images.length < 6 && (
-            <button type="button" className="image-add" onClick={() => input.current?.click()} disabled={upload.isPending}>
-              {upload.isPending ? <span className="spinner" /> : <ImagePlus aria-hidden />}
-              <span>Add photo</span>
+            <button type="button" className="image-add" onClick={() => input.current?.click()} disabled={busy}>
+              {busy ? <span className="spinner" /> : <ImagePlus aria-hidden />}
+              <span>{busy ? 'Uploading…' : 'Add photos'}</span>
             </button>
           )}
         </div>
-        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={(e) => { onFile(e.target.files?.[0]); e.target.value = ''; }} />
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { void onFiles(e.target.files); e.target.value = ''; }} />
+      </div>
+    </section>
+  );
+}
+
+/** Photo picker for a part that does not exist yet: photos are resized now and uploaded after saving. */
+function PendingPhotos({ files, onChange }: { files: File[]; onChange: (files: File[]) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const previews = useMemo(() => files.map((f) => URL.createObjectURL(f)), [files]);
+  useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
+
+  const add = async (list: FileList | null) => {
+    const chosen = [...(list ?? [])].slice(0, 6 - files.length);
+    if (!chosen.length) return;
+    setBusy(true);
+    setError(null);
+    const ready: File[] = [];
+    for (const file of chosen) {
+      try {
+        ready.push(await preparePhoto(file));
+      } catch (e) {
+        setError(e instanceof Error ? e.message : 'A photo could not be read.');
+      }
+    }
+    setBusy(false);
+    onChange([...files, ...ready]);
+  };
+
+  return (
+    <section className="form-section">
+      <div className="form-section__intro"><h2>Photos</h2><p>Up to 6 photos (JPEG, PNG or WebP). They upload when you add the part. Photograph the part number marking where possible.</p></div>
+      <div className="stack">
+        {error && <Alert tone="danger">{error}</Alert>}
+        <div className="image-grid">
+          {previews.map((src, i) => (
+            <figure key={src} className="image-tile">
+              <img src={src} alt={`Selected photo ${i + 1}`} />
+              <button type="button" className="btn btn--icon btn--sm image-tile__remove" aria-label="Remove photo" onClick={() => onChange(files.filter((_, j) => j !== i))}><X /></button>
+            </figure>
+          ))}
+          {files.length < 6 && (
+            <button type="button" className="image-add" onClick={() => input.current?.click()} disabled={busy}>
+              {busy ? <span className="spinner" /> : <ImagePlus aria-hidden />}
+              <span>{busy ? 'Preparing…' : 'Add photos'}</span>
+            </button>
+          )}
+        </div>
+        <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { void add(e.target.files); e.target.value = ''; }} />
       </div>
     </section>
   );

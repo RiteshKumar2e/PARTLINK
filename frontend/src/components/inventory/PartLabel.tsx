@@ -11,7 +11,7 @@ interface LabelPart {
 
 const esc = (s: string) => s.replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`);
 
-function labelSvg(part: LabelPart, url: string): string {
+function labelSvg(url: string): string {
   const { size, path } = qrPath(url);
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" shape-rendering="crispEdges"><rect width="${size}" height="${size}" fill="#fff"/><path d="${path}" fill="#000"/></svg>`;
 }
@@ -31,7 +31,7 @@ function printLabel(part: LabelPart, url: string) {
     .code { font: 700 8.5pt 'Courier New', monospace; }
     .name { font-size: 7pt; line-height: 1.15; max-height: 3.5em; overflow: hidden; }
     .sub { font-size: 6pt; color: #333; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  </style></head><body><div class="label">${labelSvg(part, url)}<div class="text">
+  </style></head><body><div class="label">${labelSvg(url)}<div class="text">
     <div class="brand">PARTLINK</div><div class="code">${esc(part.code)}</div>
     <div class="name">${esc(part.name)}</div>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}
   </div></div><script>window.onload = () => { window.focus(); window.print(); };<\/script></body></html>`);
@@ -41,7 +41,7 @@ function printLabel(part: LabelPart, url: string) {
 /** Saves a 1200 px PNG of the QR code with the part code underneath. */
 async function downloadPng(part: LabelPart, url: string) {
   const img = new Image();
-  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(labelSvg(part, url))}`;
+  img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(labelSvg(url))}`;
   await img.decode();
   const canvas = document.createElement('canvas');
   canvas.width = 1200;
