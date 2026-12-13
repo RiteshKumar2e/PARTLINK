@@ -1,9 +1,8 @@
 import { Link, Navigate } from 'react-router-dom';
-import { ArrowRight, Check, ClipboardList, Clock, Lock, Plus, Receipt, Search, Upload, X } from 'lucide-react';
+import { ArrowRight, Check, ClipboardList, Lock, Mail, Plus, Receipt, Search, Upload } from 'lucide-react';
 import { resendVerification, useMe } from '../../api/auth';
 import { useToast } from '../../components/ui/Toast';
 import { isLocked } from '../../lib/access';
-import { VerificationRequest } from '../../components/account/VerificationRequest';
 import type { Me } from '../../api/types';
 import { useInventorySummary } from '../../api/inventory';
 import { useAnalytics } from '../../api/network';
@@ -56,11 +55,9 @@ export default function OverviewPage() {
   );
 }
 
-/** Shown instead of the dashboard until the email and the business are verified. */
+/** Shown instead of the dashboard until the email address is verified. */
 function VerificationSteps({ me, first }: { me: Me; first: string }) {
   const toast = useToast();
-  const status = me.organization.verificationStatus;
-  const emailDone = me.user.emailVerified;
   const resend = async () => {
     try {
       await resendVerification();
@@ -69,68 +66,44 @@ function VerificationSteps({ me, first }: { me: Me; first: string }) {
       toast.error(e);
     }
   };
-  const steps: { title: string; text: React.ReactNode; state: 'done' | 'current' | 'waiting' | 'failed' }[] = [
+  const steps: { title: string; text: React.ReactNode; state: 'done' | 'current' | 'waiting' }[] = [
     { title: 'Account created', text: `${me.organization.name} is registered on PARTLINK.`, state: 'done' },
     {
       title: 'Verify your email',
-      text: emailDone ? (
-        `${me.user.email} is verified.`
-      ) : (
+      text: (
         <>
           Open the link we sent to {me.user.email}. Not there? Check spam, or{' '}
-          <button type="button" className="link-btn" onClick={resend}>send it again</button>.
+          <button type="button" className="link-btn" onClick={resend}>resend the verification email</button>.
         </>
       ),
-      state: emailDone ? 'done' : 'current',
-    },
-    {
-      title: 'Business verification',
-      text:
-        status === 'rejected' ? (
-          <>
-            PARTLINK could not verify your business{me.organization.verificationNote ? `: ${me.organization.verificationNote}` : '.'} Correct your
-            details in <Link to="/app/settings">Settings</Link>, then ask for a new review.{' '}
-            <VerificationRequest />
-          </>
-        ) : emailDone ? (
-          <>
-            PARTLINK checks your business details so everyone on the network knows who they are dealing with. We will email you when it is
-            done. <VerificationRequest />
-          </>
-        ) : (
-          'PARTLINK checks your business details once your email is verified.'
-        ),
-      state: status === 'rejected' ? 'failed' : emailDone ? 'current' : 'waiting',
+      state: 'current',
     },
     {
       title: me.organization.type === 'factory' ? 'Find parts and send requests' : 'List your stock and answer requests',
-      text: 'Opens as soon as both checks are complete.',
+      text: 'Opens as soon as your email is verified.',
       state: 'waiting',
     },
   ];
   return (
     <>
-      <PageHeader title={`Welcome, ${first}`} subtitle="A couple of checks before your workspace opens." />
-      <section className="panel verify-steps" aria-label="Account verification">
+      <PageHeader title={`Welcome, ${first}`} subtitle="Verify your email to open your workspace." />
+      <section className="panel verify-steps" aria-label="Email verification">
         <ol>
           {steps.map((s) => (
             <li key={s.title} className={`verify-step verify-step--${s.state}`}>
               <span className="verify-step__icon" aria-hidden>
-                {s.state === 'done' ? <Check /> : s.state === 'failed' ? <X /> : s.state === 'current' ? <Clock /> : <Lock />}
+                {s.state === 'done' ? <Check /> : s.state === 'current' ? <Mail /> : <Lock />}
               </span>
               <div>
                 <div className="verify-step__title">
                   {s.title}
-                  <span className="visually-hidden"> ({s.state === 'done' ? 'complete' : s.state === 'failed' ? 'needs attention' : s.state === 'current' ? 'in progress' : 'not started'})</span>
+                  <span className="visually-hidden"> ({s.state === 'done' ? 'complete' : s.state === 'current' ? 'to do' : 'not started'})</span>
                 </div>
                 <p className="verify-step__text">{s.text}</p>
               </div>
             </li>
           ))}
         </ol>
-        <p className="verify-steps__foot">
-          Meanwhile you can complete your business profile in <Link to="/app/settings">Settings</Link>.
-        </p>
       </section>
     </>
   );

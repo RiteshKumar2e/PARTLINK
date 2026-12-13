@@ -29,8 +29,6 @@ import { useToast } from '../../components/ui/Toast';
 import { ORG_TYPE_LABEL } from '../../lib/labels';
 import { initials } from '../../lib/format';
 import { isLocked, isOpenWhileLocked } from '../../lib/access';
-import { VerificationRequest } from '../../components/account/VerificationRequest';
-
 const COLLAPSED_KEY = 'pl_nav_collapsed';
 const isDrawerLayout = () => window.matchMedia('(max-width: 1024px)').matches;
 
@@ -143,7 +141,7 @@ export function AppShell() {
               <div className="nav-group__label">{g.label}</div>
               {g.items.map((item) =>
                 locked && !isOpenWhileLocked(item.to) ? (
-                  <span key={item.to} className="nav-link nav-link--locked" aria-disabled="true" title="Opens once your account is verified">
+                  <span key={item.to} className="nav-link nav-link--locked" aria-disabled="true" title="Opens once your email is verified">
                     <item.icon aria-hidden />
                     {item.label}
                     <Lock aria-hidden className="nav-link__lock" />
@@ -209,26 +207,11 @@ export function AppShell() {
             </Link>
           </div>
         </header>
-        {!me.user.emailVerified ? (
+        {!me.user.emailVerified && (
           <div className="verify-banner" role="status">
             <span>Verify your email address to start using PARTLINK. We sent a link to {me.user.email}.</span>
             <button type="button" className="link-btn" onClick={resend}>Resend verification email</button>
           </div>
-        ) : (
-          locked && (
-            <div className={`verify-banner${me.organization.verificationStatus === 'rejected' ? ' verify-banner--red' : ''}`} role="status">
-              {me.organization.verificationStatus === 'rejected' ? (
-                <span>
-                  PARTLINK could not verify {me.organization.name}
-                  {me.organization.verificationNote ? `: ${me.organization.verificationNote}` : '.'} Update your business details in{' '}
-                  <Link to="/app/settings">Settings</Link>, then ask for a new review.
-                </span>
-              ) : (
-                <span>PARTLINK is reviewing {me.organization.name}. Everything else opens once your business is verified; we will email you.</span>
-              )}
-              <VerificationRequest />
-            </div>
-          )
         )}
         <main id="main" className="content" tabIndex={-1}>
           {locked && !isOpenWhileLocked(loc.pathname) ? <Navigate to="/app" replace /> : <Outlet />}

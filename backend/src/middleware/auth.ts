@@ -63,22 +63,16 @@ export function auth(req: Request): NonNullable<Request['auth']> {
 }
 
 /**
- * A business account is locked until its email is verified and PARTLINK has verified the organization.
- * While locked, only the overview, notifications and settings are available.
+ * An account is locked until its email address is verified. While locked, only the overview,
+ * notifications and settings are available. Platform administrators are never locked.
  */
-export function isAccessLocked(user: { emailVerifiedAt: Date | null }, org: { type: OrgType; verificationStatus: string }): boolean {
-  return org.type !== 'platform' && (!user.emailVerifiedAt || org.verificationStatus !== 'verified');
+export function isAccessLocked(user: { emailVerifiedAt: Date | null }, org: { type: OrgType }): boolean {
+  return org.type !== 'platform' && !user.emailVerifiedAt;
 }
 
 /** Blocks signed-in users of a locked account. Anonymous requests pass through to the route's own auth check. */
 export function requireVerifiedAccess(req: Request, _res: Response, next: NextFunction): void {
-  if (req.auth && isAccessLocked(req.auth.user, req.auth.org)) {
-    throw forbidden(
-      req.auth.user.emailVerifiedAt
-        ? 'Your business is being verified by PARTLINK. This section opens once verification is complete.'
-        : 'Verify your email address to continue.',
-    );
-  }
+  if (req.auth && isAccessLocked(req.auth.user, req.auth.org)) throw forbidden('Verify your email address to continue.');
   next();
 }
 

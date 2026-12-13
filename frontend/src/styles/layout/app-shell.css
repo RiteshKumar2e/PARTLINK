@@ -124,7 +124,6 @@
   border-bottom: 1px solid var(--amber-100);
 }
 
-.verify-banner--red { color: var(--red-700); background: var(--red-50); border-bottom-color: var(--red-100); }
 .verify-banner a { color: inherit; text-decoration: underline; }
 
 .scrim { display: none; }
@@ -156,8 +155,3 @@
   .content { padding: var(--s-5) var(--s-4) var(--s-12); }
   .topbar__search { display: none; }
 }
-
-/* "Request verification" / "Resend request" inside the verification banner and checklist. */
-.verification-request { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: var(--s-2); }
-.verification-request__wait { color: var(--muted); }
-.verify-banner .verification-request__wait { color: inherit; opacity: 0.8; }

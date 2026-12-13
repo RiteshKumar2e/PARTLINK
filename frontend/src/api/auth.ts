@@ -90,33 +90,3 @@ export const forgotPassword = ({ email, company_url }: { email: string; company_
 export const resetPassword = (token: string, password: string) => api<void>('/auth/reset-password', { body: { token, password } });
 export const changePassword = (currentPassword: string, newPassword: string) =>
   api<void>('/auth/change-password', { body: { currentPassword, newPassword } });
-
-/** When this business last asked PARTLINK to verify it, and when it may ask again. */
-export interface VerificationRequestState {
-  lastRequestedAt: string | null;
-  nextAllowedAt: string | null;
-}
-
-const verificationRequestKey = ['verification-request'] as const;
-
-export function useVerificationRequest(enabled: boolean) {
-  return useQuery({
-    queryKey: verificationRequestKey,
-    queryFn: () => api<VerificationRequestState>('/organizations/me/verification-request'),
-    enabled,
-  });
-}
-
-/** Emails the PARTLINK administrators and sends the requester a confirmation. */
-export function useRequestVerification() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: () => api<VerificationRequestState>('/organizations/me/verification-request', { method: 'POST' }),
-    onSuccess: (state) => {
-      qc.setQueryData(verificationRequestKey, state);
-      // A rejected business goes back to "pending" once it asks again.
-      void qc.invalidateQueries({ queryKey: meKey });
-    },
-    onError: () => void qc.invalidateQueries({ queryKey: verificationRequestKey }),
-  });
-}
