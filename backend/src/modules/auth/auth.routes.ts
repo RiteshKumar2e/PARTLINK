@@ -1,7 +1,7 @@
 import { Router, type Response } from 'express';
 import { eq } from 'drizzle-orm';
 import { db } from '../../db/client.js';
-import { users } from '../../db/schema.js';
+import { organizations, users } from '../../db/schema.js';
 import { env } from '../../config/env.js';
 import { SESSION_COOKIE, auth, requireAuth } from '../../middleware/auth.js';
 import { authLimiter } from '../../middleware/rateLimit.js';
@@ -30,24 +30,26 @@ authRouter.post('/register', authLimiter, honeypot(), async (req, res) => {
   const { userId, devVerificationUrl } = await svc.register(input);
   const session = await svc.createSession(userId, { ua: req.get('user-agent'), ip: req.ip });
   setSessionCookie(res, session.token, session.expiresAt);
-  const [user] = await db.select().from(users).where(eq(users.id, userId));
-  const { org } = await loadOrg(userId);
-  ok(res, { ...svc.serializeMe(user!, org), devVerificationUrl }, 201);
+  const { user, org } = await loadOrg(userId);
+  ok(res, { ...svc.serializeMe(user, org), devVerificationUrl }, 201);
 });
 
 async function loadOrg(userId: string) {
-  const row = await db.query.users.findFirst({ where: eq(users.id, userId) });
+  const [row] = await db
+    .select({ user: users, org: organizations })
+    .from(users)
+    .innerJoin(organizations, eq(organizations.id, users.organizationId))
+    .where(eq(users.id, userId))
+    .limit(1);
   if (!row) throw badRequest('User not found.');
-  const org = await db.query.organizations.findFirst({ where: (o, { eq: e }) => e(o.id, row.organizationId) });
-  if (!org) throw badRequest('Organization not found.');
-  return { user: row, org };
+  return row;
 }
 
 authRouter.post('/login', authLimiter, async (req, res) => {
   const { email, password } = parse(loginSchema, req.body);
-  let user: Awaited<ReturnType<typeof svc.login>>;
+  let result: svc.LoginResult;
   try {
-    user = await svc.login(email, password);
+    result = await svc.login(email, password);
   } catch (err) {
     // A wrong email or password is an expected outcome, not a failed request: answer 200 with the error
     // in the body so browsers do not log a red 401 in the console. The client still treats it as an error.
@@ -57,9 +59,9 @@ authRouter.post('/login', authLimiter, async (req, res) => {
     }
     throw err;
   }
-  const session = await svc.createSession(user.id, { ua: req.get('user-agent'), ip: req.ip });
+  const { user, org, rehashedPassword } = result;
+  const session = await svc.createSession(user.id, { ua: req.get('user-agent'), ip: req.ip }, rehashedPassword);
   setSessionCookie(res, session.token, session.expiresAt);
-  const { org } = await loadOrg(user.id);
   ok(res, svc.serializeMe(user, org));
 });
 

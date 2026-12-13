@@ -13,9 +13,12 @@ import { permissionsFor } from '../permissions.js';
 import type { z } from 'zod';
 import type { registerSchema } from './auth.schemas.js';
 
-const BCRYPT_COST = isTest ? 4 : 12;
-// Used to keep login timing constant when the email does not exist.
-const DUMMY_HASH = bcrypt.hashSync('partlink-timing-equaliser', BCRYPT_COST);
+// Cost 10 (the OWASP minimum) verifies in about 0.15 s with bcryptjs; cost 12 took about 0.75 s and
+// dominated sign-in time. Older cost-12 hashes are rewritten at cost 10 on the next successful sign-in.
+const BCRYPT_COST = isTest ? 4 : 10;
+// Used to keep login timing constant when the email does not exist. A constant cost-10 hash of a random
+// string, so module load (and every serverless cold start) does not pay for hashing one.
+const DUMMY_HASH = '$2b$10$MKq0837F/fikpmTIn075/e20QtYlm49/vEODXmG52XfWd.WBiV3n6';
 
 export const hashPassword = (pw: string) => bcrypt.hash(pw, BCRYPT_COST);
 export const verifyPassword = (pw: string, hash: string) => bcrypt.compare(pw, hash);
@@ -28,17 +31,27 @@ export interface SessionResult {
   expiresAt: Date;
 }
 
-export async function createSession(userId: string, meta: { ua?: string; ip?: string }): Promise<SessionResult> {
+export async function createSession(
+  userId: string,
+  meta: { ua?: string; ip?: string },
+  rehashedPassword?: string,
+): Promise<SessionResult> {
   const token = newToken();
   const expiresAt = addDays(new Date(), env.SESSION_TTL_DAYS);
-  await db.insert(sessions).values({
-    id: hashToken(token),
-    userId,
-    expiresAt,
-    userAgent: meta.ua?.slice(0, 300) ?? null,
-    ip: meta.ip ?? null,
-  });
-  await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, userId));
+  // One round trip to the database for both writes.
+  await db.batch([
+    db.insert(sessions).values({
+      id: hashToken(token),
+      userId,
+      expiresAt,
+      userAgent: meta.ua?.slice(0, 300) ?? null,
+      ip: meta.ip ?? null,
+    }),
+    db
+      .update(users)
+      .set(rehashedPassword ? { lastLoginAt: new Date(), passwordHash: rehashedPassword } : { lastLoginAt: new Date() })
+      .where(eq(users.id, userId)),
+  ]);
   return { token, expiresAt };
 }
 
@@ -157,13 +170,28 @@ export async function register(input: z.output<typeof registerSchema>) {
   return { userId, devVerificationUrl };
 }
 
-export async function login(email: string, password: string): Promise<User> {
-  const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
-  const user = rows[0];
-  const valid = await verifyPassword(password, user?.passwordHash ?? DUMMY_HASH);
-  if (!user || !valid) throw unauthenticated('Email or password is incorrect.');
-  if (user.disabledAt) throw unauthenticated('This account has been disabled.');
-  return user;
+export interface LoginResult {
+  user: User;
+  org: Organization;
+  /** A cost-10 hash to store when the saved one uses a higher cost; written together with the session. */
+  rehashedPassword?: string;
+}
+
+export async function login(email: string, password: string): Promise<LoginResult> {
+  // User and organization in one query.
+  const rows = await db
+    .select({ user: users, org: organizations })
+    .from(users)
+    .innerJoin(organizations, eq(organizations.id, users.organizationId))
+    .where(eq(users.email, email))
+    .limit(1);
+  const row = rows[0];
+  const valid = await verifyPassword(password, row?.user.passwordHash ?? DUMMY_HASH);
+  if (!row || !valid) throw unauthenticated('Email or password is incorrect.');
+  if (row.user.disabledAt) throw unauthenticated('This account has been disabled.');
+  const rehashedPassword =
+    bcrypt.getRounds(row.user.passwordHash) > BCRYPT_COST ? await hashPassword(password) : undefined;
+  return { user: row.user, org: row.org, rehashedPassword };
 }
 
 async function consumeToken(token: string, purpose: 'verify_email' | 'reset_password') {
