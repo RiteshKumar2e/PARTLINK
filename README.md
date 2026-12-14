@@ -59,7 +59,7 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 **Inventory**
 - Create, edit and archive listings, with specifications, condition (new, refurbished, used), pricing and visibility (network or private)
 - CSV and XLSX import with column mapping, row-level validation and an error report
-- **Paper register scan:** photograph up to 5 pages of a handwritten or printed stock register and the rows go through the same mapping and validation steps. Lines that were hard to read are flagged for checking before import (uses Claude through the Anthropic API; enabled by `ANTHROPIC_API_KEY`)
+- **Paper register scan (optional, currently off):** photograph up to 5 pages of a handwritten or printed stock register and the rows go through the same mapping and validation steps. Lines that were hard to read are flagged for checking before import. It uses Claude through the Anthropic API and appears only when `ANTHROPIC_API_KEY` is set
 - Image uploads checked by file content, not just by the declared file type; photos are stored in the database, so they survive on hosts without a permanent disk
 
 **Emergency procurement**
@@ -98,7 +98,7 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 | Auth | Server-side sessions in an httpOnly cookie, bcrypt password hashing |
 | Files | Multer, with image checks based on file content; papaparse and exceljs for imports |
 | Email | [Brevo](https://www.brevo.com) transactional email API |
-| AI | Anthropic API (Claude), for reading photos of paper stock registers |
+| AI (optional) | Anthropic API (Claude), for reading photos of paper stock registers; off unless configured |
 | Testing | Vitest, Supertest |
 
 ## Architecture
@@ -190,7 +190,7 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | `DOWNTIME_BASELINE_HOURS` |  | Assumed conventional sourcing time for the *estimated* downtime-avoided metric |
 | `BREVO_API_KEY` |  | Brevo API key; without it emails are only written to the log. In Brevo, turn off *Authorised IPs* blocking, because hosting providers such as Vercel send from changing addresses |
 | `EMAIL_FROM` |  | Sender, e.g. `PARTLINK <alerts@yourdomain.com>`; must be a verified sender in Brevo |
-| `ANTHROPIC_API_KEY` |  | Enables the paper register photo scan on the import page; without it the option is hidden |
+| `ANTHROPIC_API_KEY` |  | Optional, not set in the current deployment. Turns on the paper register photo scan on the import page; without it the option is hidden |
 | `CRON_SECRET` |  | Secret for `GET /api/cron/sweep` (expiry and urgent-request escalation), called by an external scheduler with `Authorization: Bearer <secret>` |
 | `TURSO_TEST_DATABASE_URL`, `TURSO_TEST_AUTH_TOKEN` |  | A separate database for integration tests |
 
@@ -244,7 +244,7 @@ cd backend && npm test
 
 **API**
 1. On the server, run `npm ci`, `npm run build`, `npm run db:migrate`, then `npm start`.
-2. Set `NODE_ENV=production`, `COOKIE_SECURE=true`, `BREVO_API_KEY` and `EMAIL_FROM`, and set `CORS_ORIGINS` and `APP_URL` to the public frontend origin. Optionally set `ANTHROPIC_API_KEY` and `CRON_SECRET`.
+2. Set `NODE_ENV=production`, `COOKIE_SECURE=true`, `BREVO_API_KEY` and `EMAIL_FROM`, and set `CORS_ORIGINS` and `APP_URL` to the public frontend origin. Optionally set `CRON_SECRET` (and `ANTHROPIC_API_KEY`, only if you want the register photo scan).
 3. Product photos are stored in the database. `UPLOAD_DIR` is only read for images uploaded by older versions.
 
 Sessions are stored in the database, so you can run several API instances behind a load balancer.
@@ -253,7 +253,7 @@ On a long-running server, expiry and escalation run every 2 minutes. On serverle
 
 **Vercel (current setup)**
 - Two projects: `partlink` (frontend, root `frontend/`) and `partlink-backend` (API, root `backend/`). The frontend rewrites `/api` and `/uploads` to the backend, so both share one origin for the session cookie.
-- The API runs in the `bom1` (Mumbai) region next to the Turso database, with a 120-second function limit to give register scans time to finish (`backend/vercel.json`).
+- The API runs in the `bom1` (Mumbai) region next to the Turso database (`backend/vercel.json`).
 - Environment variable changes apply only after a redeploy. When redeploying, choose the latest deployment, not an older one.
 - Check `/api/health` after a deploy: `"email": {"driver": "brevo"}` means emails are being delivered; `"log"` lists the missing settings.
 
