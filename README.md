@@ -59,17 +59,24 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 **Inventory**
 - Create, edit and archive listings, with specifications, condition (new, refurbished, used), pricing and visibility (network or private)
 - CSV and XLSX import with column mapping, row-level validation and an error report
-- Image uploads checked by file content, not just by the declared file type
+- **Paper register scan:** photograph up to 5 pages of a handwritten or printed stock register and the rows go through the same mapping and validation steps. Lines that were hard to read are flagged for checking before import (uses Claude through the Anthropic API; enabled by `ANTHROPIC_API_KEY`)
+- Image uploads checked by file content, not just by the declared file type; photos are stored in the database, so they survive on hosts without a permanent disk
 
 **Emergency procurement**
 - Request lifecycle: Open → Matching → Quotations → Accepted → Fulfilment → Completed, plus cancellation and automatic expiry
 - Quotation comparison, acceptance and rejection
 - Accepting a quotation, creating the procurement and reserving stock happen in one transaction. Guards stop two acceptances of the same request and stop stock being sold twice
 - Every procurement records its status transitions and keeps a full audit trail
+- **Escalation of urgent requests:** a critical or high-urgency request that has no quotation yet widens its search radius automatically (critical after 30 and 90 minutes, high after 2 and 6 hours). Newly matched suppliers are alerted, earlier ones get a reminder, and the buyer is told by email
+- Matched suppliers can be called directly from the request page
 
 **Network and organizations**
 - Supplier map (Leaflet and OpenStreetMap) showing distance, verification status, listings and how fresh each organization's stock is
+- **Industrial areas:** each business can name its industrial area (MIDC Hingna, MIHAN, MIDC Bhosari and so on). The network map filters by area, and the public site shows live counts of businesses and stock for each area
+- **Invite neighbouring businesses:** share an invitation link (or WhatsApp it) or have PARTLINK email a neighbouring factory, dealer or repair shop. Sign-ups through the link are pre-filled with the area and listed in Settings
 - Organization profiles, team invitations and role-based access control by organization type and member role
+- New accounts must verify their email address before they can use inventory, requests, quotations, the network or analytics
+- **Self-service account deletion** for every role (Settings → Account), confirmed with the password. If others remain, only that person's account is removed, and admin passes to the longest-standing member when needed. When the last member leaves, the business is deleted; if it has deals with other businesses it is closed and hidden instead, so their records stay intact
 - Business verification and moderation tools for platform administrators
 
 **Public site**
@@ -90,6 +97,8 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 | Database | [Turso](https://turso.tech) (hosted libSQL) with Drizzle ORM and SQL migrations |
 | Auth | Server-side sessions in an httpOnly cookie, bcrypt password hashing |
 | Files | Multer, with image checks based on file content; papaparse and exceljs for imports |
+| Email | [Brevo](https://www.brevo.com) transactional email API |
+| AI | Anthropic API (Claude), for reading photos of paper stock registers |
 | Testing | Vitest, Supertest |
 
 ## Architecture
@@ -110,11 +119,11 @@ PARTLINK/
     │   ├── config/           Validated environment configuration
     │   ├── db/               Schema, client, migration runner, demo seed
     │   ├── middleware/       Auth, CSRF, rate limiting, error handling
-    │   └── modules/          auth · organizations · inventory · matching · requests
-    │                         quotations · procurements · notifications · analytics
-    │                         admin · audit
+    │   └── modules/          auth · organizations · areas · inventory · matching
+    │                         requests · quotations · procurements · notifications
+    │                         analytics · admin · audit
     └── tests/
-        ├── unit/             Matching rules and configuration guards
+        ├── unit/             Matching rules, configuration guards, email, register scan
         └── integration/      End-to-end API tests against a test database
 ```
 
@@ -179,8 +188,10 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | `UPLOAD_DIR`, `MAX_UPLOAD_MB` |  | Image storage directory and upload size limit |
 | `STOCK_STALE_DAYS` |  | Days after which a listing's stock counts as unconfirmed. Default `14` |
 | `DOWNTIME_BASELINE_HOURS` |  | Assumed conventional sourcing time for the *estimated* downtime-avoided metric |
-| `BREVO_API_KEY` |  | Brevo API key; without it emails are only written to the log |
+| `BREVO_API_KEY` |  | Brevo API key; without it emails are only written to the log. In Brevo, turn off *Authorised IPs* blocking, because hosting providers such as Vercel send from changing addresses |
 | `EMAIL_FROM` |  | Sender, e.g. `PARTLINK <alerts@yourdomain.com>`; must be a verified sender in Brevo |
+| `ANTHROPIC_API_KEY` |  | Enables the paper register photo scan on the import page; without it the option is hidden |
+| `CRON_SECRET` |  | Secret for `GET /api/cron/sweep` (expiry and urgent-request escalation), called by an external scheduler with `Authorization: Bearer <secret>` |
 | `TURSO_TEST_DATABASE_URL`, `TURSO_TEST_AUTH_TOKEN` |  | A separate database for integration tests |
 
 ### Frontend (`frontend/.env`)
@@ -217,10 +228,10 @@ cd frontend && npm run dev      # App on http://localhost:5173
 cd backend && npm test
 ```
 
-- **Unit tests** cover part-number normalization, unit conversion, the rules for comparing specifications, and the guards that reject missing or local database configuration.
+- **Unit tests** cover part-number normalization, unit conversion, the rules for comparing specifications, the guards that reject missing or local database configuration, the Brevo email request (with `fetch` stubbed), and turning scanned register lines into importable rows.
 - **Integration tests** call the real API against a separate Turso database, set through `TURSO_TEST_DATABASE_URL` and `TURSO_TEST_AUTH_TOKEN`. They cover:
   - authentication, sessions, and access control by role
-  - inventory management, CSV and XLSX import, and image validation
+  - inventory management, CSV and XLSX import, the register-scan endpoint when it is not configured, and image validation
   - matching and its exclusions
   - the complete request-to-completion workflow
   - two buyers accepting the same request at once
@@ -233,10 +244,18 @@ cd backend && npm test
 
 **API**
 1. On the server, run `npm ci`, `npm run build`, `npm run db:migrate`, then `npm start`.
-2. Set `NODE_ENV=production`, `COOKIE_SECURE=true`, `BREVO_API_KEY` and `EMAIL_FROM`, and set `CORS_ORIGINS` and `APP_URL` to the public frontend origin.
-3. Mount persistent storage at `UPLOAD_DIR`.
+2. Set `NODE_ENV=production`, `COOKIE_SECURE=true`, `BREVO_API_KEY` and `EMAIL_FROM`, and set `CORS_ORIGINS` and `APP_URL` to the public frontend origin. Optionally set `ANTHROPIC_API_KEY` and `CRON_SECRET`.
+3. Product photos are stored in the database. `UPLOAD_DIR` is only read for images uploaded by older versions.
 
 Sessions are stored in the database, so you can run several API instances behind a load balancer.
+
+On a long-running server, expiry and escalation run every 2 minutes. On serverless hosts they also run when clients poll notifications. For prompt escalation, have a scheduler call `GET /api/cron/sweep` every few minutes with the `CRON_SECRET` bearer token.
+
+**Vercel (current setup)**
+- Two projects: `partlink` (frontend, root `frontend/`) and `partlink-backend` (API, root `backend/`). The frontend rewrites `/api` and `/uploads` to the backend, so both share one origin for the session cookie.
+- The API runs in the `bom1` (Mumbai) region next to the Turso database, with a 120-second function limit to give register scans time to finish (`backend/vercel.json`).
+- Environment variable changes apply only after a redeploy. When redeploying, choose the latest deployment, not an older one.
+- Check `/api/health` after a deploy: `"email": {"driver": "brevo"}` means emails are being delivered; `"log"` lists the missing settings.
 
 **Frontend**
 1. Run `npm ci` and `npm run build`.
@@ -262,5 +281,5 @@ The session cookie is `SameSite=Lax`, so the frontend and API must share a regis
 - Object storage adapter for product images
 - Full-text search index for very large catalogues
 - Automated business registration lookup (GSTIN, CIN)
-- WhatsApp Business notification channel
+- WhatsApp and SMS alerts for urgent requests (a Twilio channel exists in the code but is turned off; email is used for now)
 - Road-distance and delivery-time estimates
