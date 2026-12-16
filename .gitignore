@@ -40,3 +40,13 @@ graphify-out/
 
 # Local deployment notes
 deploy.md
+
+# Demo video, voice recording and hackathon notes (local deliverables, not source)
+voice/
+*.mp4
+*.mov
+*.webm
+*.wav
+*.mp3
+*.m4a
+PARTLINK_submission.txt
