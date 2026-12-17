@@ -19,11 +19,17 @@
   <img alt="Database: Turso" src="https://img.shields.io/badge/database-Turso%20(libSQL)-1F6F4A">
 </p>
 
+<p align="center">
+  <a href="https://partlink-six.vercel.app"><strong>Live app</strong></a> ·
+  <a href="https://partlink-backend.vercel.app/api/health">API health</a>
+</p>
+
 ---
 
 ## Contents
 
 - [Overview](#overview)
+- [Live demo](#live-demo)
 - [Features](#features)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
@@ -46,6 +52,12 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 3. **Match.** The matching engine compares part numbers and specifications in standard units, excludes listings that conflict with what the buyer stated, and notifies the organizations that hold matching stock.
 4. **Quote and buy.** Suppliers confirm availability and send quotations. The buyer compares them side by side and accepts one. Acceptance creates a procurement record and reserves the stock in a single transaction.
 5. **Fulfil.** Dispatch, receipt and completion are recorded, so every step is auditable.
+
+## Live demo
+
+- **App:** https://partlink-six.vercel.app. Sign up as a factory, supplier, dealer or repair shop and verify your email to use the full product.
+- **API:** https://partlink-backend.vercel.app. `GET /api/health` reports database and email status.
+- **Demo video:** the walkthrough video (`PARTLINK_Demo.mp4`) and its voice-over are kept out of the repository. `.gitignore` excludes video and audio files (`*.mp4`, `*.mov`, `*.webm`, `*.wav`, `*.mp3`, `*.m4a`) and the `voice/` folder, so recordings never end up in commits.
 
 ## Features
 
