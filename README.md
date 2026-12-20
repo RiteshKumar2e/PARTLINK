@@ -86,6 +86,7 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 - Supplier map (Leaflet and OpenStreetMap) showing distance, verification status, listings and how fresh each organization's stock is
 - **Industrial areas:** each business can name its industrial area (MIDC Hingna, MIHAN, MIDC Bhosari and so on). The network map filters by area, and the public site shows live counts of businesses and stock for each area
 - **Invite neighbouring businesses:** share an invitation link (or WhatsApp it) or have PARTLINK email a neighbouring factory, dealer or repair shop. Sign-ups through the link are pre-filled with the area and listed in Settings
+- Indian PIN code lookup on address forms (India Post directory, called through the API and cached), suggesting the post office, district and state; the PIN can always be typed by hand if the lookup is slow
 - Organization profiles, team invitations and role-based access control by organization type and member role
 - New accounts must verify their email address before they can use inventory, requests, quotations, the network or analytics
 - **Self-service account deletion** for every role (Settings → Account), confirmed with the password. If others remain, only that person's account is removed, and admin passes to the longest-standing member when needed. When the last member leaves, the business is deleted; if it has deals with other businesses it is closed and hidden instead, so their records stay intact
@@ -131,7 +132,7 @@ PARTLINK/
     │   ├── config/           Validated environment configuration
     │   ├── db/               Schema, client, migration runner, demo seed
     │   ├── middleware/       Auth, CSRF, rate limiting, error handling
-    │   └── modules/          auth · organizations · areas · inventory · matching
+    │   └── modules/          auth · organizations · areas · geo · inventory · matching
     │                         requests · quotations · procurements · notifications
     │                         analytics · admin · audit
     └── tests/
@@ -191,7 +192,9 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | --- | :---: | --- |
 | `TURSO_DATABASE_URL` | ✓ | Hosted Turso URL (`libsql://…`) |
 | `TURSO_AUTH_TOKEN` | ✓ | Turso auth token |
+| `NODE_ENV` |  | `development`, `test` or `production`. Default `development` |
 | `PORT` |  | API port. Default `8000` |
+| `LOG_LEVEL` |  | pino log level (`fatal` … `trace`, or `silent`). Default `info` |
 | `CORS_ORIGINS` |  | Allowed frontend origins, comma-separated |
 | `APP_URL` |  | Public frontend URL, used in email links |
 | `SESSION_TTL_DAYS` |  | Session lifetime in days. Default `14` |
@@ -231,6 +234,7 @@ cd frontend && npm run dev      # App on http://localhost:5173
 | `backend` | `npm test` | Run the test suite |
 | `backend` | `npm run typecheck` | Type-check the API |
 | `frontend` | `npm run dev` | Start the development server |
+| `frontend` | `npm run typecheck` | Type-check the app |
 | `frontend` | `npm run build` | Type-check and build for production |
 | `frontend` | `npm run preview` | Serve the production build locally |
 
