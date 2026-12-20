@@ -31,6 +31,7 @@
 - [Overview](#overview)
 - [Live demo](#live-demo)
 - [Features](#features)
+- [Who can do what](#who-can-do-what)
 - [Tech stack](#tech-stack)
 - [Architecture](#architecture)
 - [Getting started](#getting-started)
@@ -72,6 +73,8 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 - Create, edit and archive listings, with specifications, condition (new, refurbished, used), pricing and visibility (network or private)
 - CSV and XLSX import with column mapping, row-level validation and an error report
 - **Paper register scan (optional, currently off):** photograph up to 5 pages of a handwritten or printed stock register and the rows go through the same mapping and validation steps. Lines that were hard to read are flagged for checking before import. It uses Claude through the Anthropic API and appears only when `ANTHROPIC_API_KEY` is set
+- **QR part labels:** every listing gets a code (e.g. `PL-3FA92C1B`) and a printable QR label for the part or its shelf. Scanning it opens `/p/<code>`, which shows the part's details to anyone; price and stock are shown only to signed-in members
+- Members can report a listing that looks wrong; reports go to the platform administrators for review
 - Image uploads checked by file content, not just by the declared file type; photos are stored in the database, so they survive on hosts without a permanent disk
 
 **Emergency procurement**
@@ -100,6 +103,19 @@ PARTLINK makes that stock discoverable and lets a buyer get the part quickly:
 **Notifications and analytics**
 - In-app notifications, with email (Brevo) for urgent matches and workflow events
 - Analytics label each metric as measured or estimated and state how it was calculated
+
+## Who can do what
+
+Access is decided on the server by organization type; the app only uses the same list to shape its menus.
+
+| Capability | Factory | Supplier / dealer | Repair shop | Platform admin |
+| --- | :---: | :---: | :---: | :---: |
+| Manage inventory, search parts | ✓ | ✓ | ✓ |  |
+| Create emergency requests | ✓ |  |  |  |
+| Respond to requests, send quotations | ✓ | ✓ | ✓ |  |
+| View the network map | ✓ | ✓ | ✓ | ✓ |
+| Analytics, report listings | ✓ | ✓ | ✓ |  |
+| Verification and moderation tools |  |  |  | ✓ |
 
 ## Tech stack
 
